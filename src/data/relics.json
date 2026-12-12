@@ -4,11 +4,12 @@
     "name": "Bulwark's Resolve",
     "classId": "vanguard",
     "rarity": "magic",
-    "description": "Cleave hits 25% wider arc and grants +10 armor for 3s after hitting 3+ enemies.",
+    "description": "Cleave arc +25% wider with +25% range, and grants +10 armor for 3s after hitting 3+ enemies.",
     "affectedSkill": "cleave",
     "modifier": {
       "type": "cleave_arc_bonus",
       "arcBonusPercent": 25,
+      "rangeBonusPercent": 25,
       "armorOnMultiHit": 10,
       "minEnemiesHit": 3,
       "buffDuration": 3
@@ -60,12 +61,10 @@
     "name": "Winter's Grasp",
     "classId": "arcanist",
     "rarity": "magic",
-    "description": "Frost Nova applies a stacking chill (5% slow per stack, max 5). At max stacks, enemies freeze for 1.5s.",
+    "description": "Frost Nova freezes enemies for 1.5s.",
     "affectedSkill": "frost_nova",
     "modifier": {
-      "type": "frost_nova_chill_stacks",
-      "chillSlowPerStack": 5,
-      "maxStacks": 5,
+      "type": "frost_nova_freeze",
       "freezeDuration": 1.5
     }
   },

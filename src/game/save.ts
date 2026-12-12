@@ -6,6 +6,7 @@ import { ITEM_TEMPLATES, findTemplate, rollAffixes } from './items';
 export type { SaveData } from './types';
 
 const SAVE_KEY = 'ashen_realm_save_v1';
+const SAVE_BACKUP_KEY = `${SAVE_KEY}.bak`;
 const SAVE_VERSION = 1;
 
 export const DEFAULT_SAVE: SaveData = {
@@ -75,12 +76,16 @@ function applySaveDefaults(data: any): SaveData {
   return d;
 }
 
-export function loadSave(): SaveData | null {
+// Read + validate one save slot. Returns null when unreadable, from the future,
+// or structurally broken. `version < SAVE_VERSION` would land in the migration
+// step below (none needed yet — v1 is the first version).
+function readSave(key: string): SaveData | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return null;
     const data = JSON.parse(raw) as SaveData;
-    if (!data || data.version !== SAVE_VERSION) return null;
+    if (!data || typeof data !== 'object') return null;
+    if (typeof data.version !== 'number' || data.version > SAVE_VERSION) return null;
     // safety: ensure class exists
     if (data.classId && !CLASSES[data.classId as ClassId]) data.classId = null;
     return applySaveDefaults(data);
@@ -89,8 +94,15 @@ export function loadSave(): SaveData | null {
   }
 }
 
+export function loadSave(): SaveData | null {
+  // Primary slot first, then the last-known-good backup.
+  return readSave(SAVE_KEY) ?? readSave(SAVE_BACKUP_KEY);
+}
+
 export function saveGame(data: SaveData): void {
   try {
+    const prev = localStorage.getItem(SAVE_KEY);
+    if (prev) localStorage.setItem(SAVE_BACKUP_KEY, prev); // keep last-known-good
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) {
     console.warn('Save failed', e);

@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "description": "ASHEN REALM — Echoes of the Forsaken (Phase 1 MVP)",
   "scripts": {
+    "validate": "node scripts/validate-data.mjs",
+    "test": "node scripts/test-save.mjs && node scripts/validate-data.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"

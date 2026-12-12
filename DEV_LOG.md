@@ -345,4 +345,33 @@ Established the data-driven foundation for ASHEN REALM. Created four JSON data f
 - Decay trauma shake via real `sec` before hit-stop early returns and avoid mixing `cameras.main.shake()` with `setFollowOffset()` so hit-stop never freezes camera shake off-center.
 - Enforce entrance spawn radius + aggro leash in procedural arenas so level pacing begins with a safe breathing beat.
 
-**Build/Test Status:** Pending `npm.cmd run build` & Phase 5 Live Browser QA verification.
+**Build/Test Status:** `npm.cmd run build` → **PASS** (`tsc --noEmit && vite build`, 56 modules) — verified 2026-12-12 during repo audit; Live Browser QA pending.
+### 2026-12-12 — Code Audit Fixes: Cooldown Double-Tick, Dead Boss Bar, Relic Data Sync, Save Safety, CI
+
+**Type:** `Bugfix` / `Architecture` / `Tooling`
+
+**Files Created / Modified:**
+- `src/game/scenes/GameScene.ts` (dead code removal, cooldown fix, store throttle, relics data-driven)
+- `src/data/relics.json` (vanguard_relic_1 +25% range documented; arcanist_relic_2 corrected to freeze-only)
+- `src/game/save.ts` (backup slot `.bak`, future-version refusal)
+- `src/game/dataLoader.ts` (`validateGameData()` — fail-fast boot-time cross-check of JSON data)
+- `scripts/validate-data.mjs`, `scripts/test-save.mjs` (new; `npm run validate`, `npm test`)
+- `.github/workflows/ci.yml` (new; npm ci → validate → test → build)
+- `README.md` (replaced remote placeholder), `AGENTS.md` (Guardrail 7: commit & push every change)
+
+**Summary:**
+1. **Fixed attack cooldown draining 2× too fast** — `update()` decremented `attackCooldown` and `updateCooldowns()` decremented it again in the same frame. Single decrement kept in `updateCooldowns()`.
+2. **Removed dead boss-bar code** — canvas `bossBar` graphics + `bossNameText` were never drawn (React HUD owns the boss bar via `hud-live`); removed creation, field, and per-frame clear blocks.
+3. **Deduped enemy health-bar draw block** (was copy-pasted twice per enemy per frame).
+4. **Throttled `store.set` in `updateCooldowns` to 5 Hz** (was 60 Hz/frame → 60 React re-renders/sec); added `vitalSyncTimer`.
+5. **Relic effects now read `relics.json` `modifier`** via new `relicMod()` helper (was hardcoded, drifted from data). Aligned: vanguard_relic_1 arc is now ±0.5·(1+25%) = ±0.625 with +25% range and `minEnemiesHit: 3` (matches description); vanguard_relic_2 shield/reflect, vanguard_relic_3 bleed/slow, arcanist_relic_1/2/3 (chain damage step +10%/chain capped +50% now implemented), ranger_relic_1/2/3 all sourced from JSON. `arcanist_relic_2` description corrected: implemented behaviour is a flat 1.5s freeze, not stacking chill.
+6. **Save safety** — `saveGame` keeps a `.bak` of the previous save; `loadSave` falls back to it on corruption; saves from a *newer* version are refused.
+7. **Tooling** — `npm run validate` (JSON cross-ref check), `npm test` (esbuild-bundled save round-trip/backup/corruption smoke test), GitHub Actions CI.
+
+**Root Cause / Prevention Rules Added:**
+- Single decrement per timer per frame; when a frame loop and a subsystem both tick a timer, one site owns the decrement.
+- Canvas-drawn boss bar duplication happened because the React HUD superseded it — when migrating UI to React, delete the canvas counterpart in the same PR.
+- Relic numbers in two places always drift; JSON `modifier` is now the single source of truth (description and code both derive from it).
+- Never `store.set()` per frame; throttle to 5–10 Hz for HUD vitals.
+
+**Build/Test Status:** `npm run build` PASS · `node scripts/validate-data.mjs` PASS (3 classes/8 skills/3 enemies/9 relics) · `node scripts/test-save.mjs` PASS (7/7). Browser QA not run yet for these changes.

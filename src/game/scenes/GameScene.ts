@@ -12,6 +12,9 @@ const PLAYER_SPEED = 220;
 const ATTACK_RANGE = 70;
 const ATTACK_WIDTH = 60;
 
+const num = (v: unknown, fallback: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+
 export type AreaId = 'bonfire_hub' | 'ashen_outskirts' | 'forgotten_crypt' | 'corrupted_rift' | 'fallen_sanctum';
 
 interface AreaDef {
@@ -52,7 +55,6 @@ interface EnemyData {
   sprite: Phaser.GameObjects.Sprite;
   shadow?: Phaser.GameObjects.Ellipse;
   healthBar: Phaser.GameObjects.Graphics;
-  bossBar?: Phaser.GameObjects.Graphics;
   lastAttackDir: { x: number; y: number };
   attackPattern: 'melee' | 'ranged' | 'charge' | 'aoe';
   chargeTarget: { x: number; y: number } | null;
@@ -153,7 +155,6 @@ export class GameScene extends Phaser.Scene {
   private damageNumbers: { x: number; y: number; text: string; color: number; life: number; sprite: Phaser.GameObjects.Text }[] = [];
   private drops: DroppedItem[] = [];
   private burnZones: { x: number; y: number; timer: number; tickTimer: number; damage: number; circle: Phaser.GameObjects.Arc }[] = [];
-  private bossNameText: Phaser.GameObjects.Text | null = null;
   private activeBanners: Phaser.GameObjects.Text[] = [];
   private particles: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private footstepTimer = 0;
@@ -180,6 +181,7 @@ export class GameScene extends Phaser.Scene {
   private respawnFreezeTimer = 0;
   private isPaused = false;
   private hudSyncTimer = 0;
+  private vitalSyncTimer = 0;
 
   constructor() {
     super('Game');
@@ -194,6 +196,7 @@ export class GameScene extends Phaser.Scene {
     this.playerVy = 0;
     this.dashTimer = 0;
     this.hudSyncTimer = 0;
+    this.vitalSyncTimer = 0;
     this.footstepTimer = 0;
     this.playerShadow = null;
     this.stridePhase = 0;
@@ -812,11 +815,9 @@ export class GameScene extends Phaser.Scene {
     this.enemies.forEach((e) => {
       e.sprite.destroy();
       e.healthBar.destroy();
-      if (e.bossBar) e.bossBar.destroy();
       e.telegraph.destroy();
       if (e.shadow) e.shadow.destroy();
     });
-    if (this.bossNameText) { this.bossNameText.destroy(); this.bossNameText = null; }
     this.enemies = [];
     if (this.areaId === 'bonfire_hub') return;
 
@@ -836,7 +837,7 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < count; i++) {
       const isBoss = bossSpawned && i === 0;
       const isElite = !isBoss && ((this.roomModifier === 'elite' && i < 2) || rng() < eliteRate);
-      const kind = (isBoss ? 'boss' : isElite ? 'elite' : 'grunt') as keyof typeof GAME_DATA.enemies;
+      const kind: 'grunt' | 'elite' | 'boss' = isBoss ? 'boss' : isElite ? 'elite' : 'grunt';
       const ed = GAME_DATA.enemies[kind];
       const er = isBoss ? 20 : 14;
       let x = isBoss ? 1200 : 400 + rng() * 1600;
@@ -873,12 +874,6 @@ export class GameScene extends Phaser.Scene {
 
       const shadow = this.add.ellipse(x, y + sprite.height * 0.42, isBoss ? 86 : isElite ? 54 : 40, isBoss ? 24 : 14, 0x000000, 0.46).setDepth(5);
 
-      let bossBar: Phaser.GameObjects.Graphics | undefined;
-      if (isBoss) {
-        bossBar = this.add.graphics();
-        bossBar.setScrollFactor(0).setDepth(102);
-      }
-
       const telegraph = this.add.graphics().setDepth(18);
 
       const patterns: ('melee' | 'ranged' | 'charge' | 'aoe')[] = ['melee', 'ranged', 'charge', 'aoe'];
@@ -890,7 +885,7 @@ export class GameScene extends Phaser.Scene {
         x, y, level, maxHealth, health: maxHealth,
         damage, armor,
         moveSpeed, baseMoveSpeed: moveSpeed, attackRange, attackDamage, attackTimer: 0,
-        xpReward, goldReward, isBoss, isElite, sprite, healthBar: hpBar, bossBar,
+        xpReward, goldReward, isBoss, isElite, sprite, healthBar: hpBar,
         shadow,
         lastAttackDir: { x: 1, y: 0 },
         attackPattern,
@@ -950,7 +945,8 @@ export class GameScene extends Phaser.Scene {
         if (absorb > 0 && this.hasRelic('vanguard_relic_2')) {
           const attacker = this.getEnemyAt(p.x, p.y, 160);
           if (attacker) {
-            const ref = Math.max(1, Math.round(absorb * 0.3));
+            const reflectPct = num(this.relicMod('vanguard_relic_2')?.reflectPercent, 30) / 100;
+            const ref = Math.max(1, Math.round(absorb * reflectPct));
             attacker.health -= ref;
             this.addDamageNumber(attacker.x, attacker.y - 25, ref, 0xe8a33d);
             if (attacker.health <= 0) this.killEnemy(attacker);
@@ -977,7 +973,7 @@ export class GameScene extends Phaser.Scene {
       if (p.health <= 0) this.playerDeath();
     } else {
       let dmg = amount - target.armor * 0.4;
-      if (target.shockTimer > 0) dmg *= 1.15;
+      if (target.shockTimer > 0) dmg *= 1 + num(this.relicMod('ranger_relic_2')?.shockDamageIncrease, 15) / 100;
       if (source === 'player' && this.ashBurnActive) dmg *= 2.0;
       dmg = Math.max(1, dmg);
       target.health -= dmg;
@@ -1150,12 +1146,7 @@ export class GameScene extends Phaser.Scene {
     enemy.sprite.destroy();
     if (enemy.shadow) enemy.shadow.destroy();
     enemy.healthBar.destroy();
-    if (enemy.bossBar) enemy.bossBar.destroy();
     enemy.telegraph.destroy();
-    if (enemy.isBoss && this.bossNameText) {
-      this.bossNameText.destroy();
-      this.bossNameText = null;
-    }
     this.enemies = this.enemies.filter((e) => e !== enemy);
 
     if (Math.random() < 0.25) {
@@ -1373,8 +1364,9 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.save.classId === 'ranger') {
       this.spawnProjectile(p.x, p.y, ux, uy, 580, p.damage * 1.0, 460, 'player', 0xa3d977, 'arrow');
-      // Ranger Relic 3: 20% chance to fire a second homing arrow at lowest-HP enemy within 320px
-      if (this.hasRelic('ranger_relic_3') && Math.random() < 0.2) {
+      // Ranger Relic 3: chance to fire a second homing arrow at lowest-HP enemy within 320px
+      const r3 = this.relicMod('ranger_relic_3');
+      if (r3 && Math.random() < num(r3.procChance, 20) / 100) {
         let target = null;
         let lowestHP = Infinity;
         for (const e of this.enemies) {
@@ -1390,7 +1382,7 @@ export class GameScene extends Phaser.Scene {
           const hdx = target.x - p.x;
           const hdy = target.y - p.y;
           const hlen = Math.hypot(hdx, hdy) || 1;
-          this.spawnProjectile(p.x, p.y, hdx / hlen, hdy / hlen, 580, p.damage * 0.7, 460, 'player', 0xffe066, 'arrow');
+          this.spawnProjectile(p.x, p.y, hdx / hlen, hdy / hlen, 580, p.damage * num(r3.homingDamageMultiplier, 0.7), 460, 'player', 0xffe066, 'arrow');
         }
       }
       soundFX.playArrow();
@@ -1416,12 +1408,14 @@ export class GameScene extends Phaser.Scene {
       const dmg = crit ? p.damage * (p.critMultiplier / 100) * damageMult : p.damage * damageMult;
       this.dealDamage(hit, dmg, 'player', crit);
       // Vanguard Relic 3: stacking bleed on melee hit
-      if (hit.health > 0 && this.hasRelic('vanguard_relic_3')) {
-        hit.bleedStacks = Math.min(3, (hit.bleedStacks ?? 0) + 1);
+      const v3 = this.relicMod('vanguard_relic_3');
+      if (hit.health > 0 && v3) {
+        const maxStacks = num(v3.maxStacks, 3);
+        hit.bleedStacks = Math.min(maxStacks, (hit.bleedStacks ?? 0) + 1);
         hit.bleedTimer = 4.0;
-        if (hit.bleedStacks >= 3) {
-          hit.slowTimer = 2.0;
-          hit.moveSpeed = Math.max(30, (hit.baseMoveSpeed ?? hit.moveSpeed) * 0.6);
+        if (hit.bleedStacks >= maxStacks) {
+          hit.slowTimer = num(v3.slowDuration, 2.0);
+          hit.moveSpeed = Math.max(30, (hit.baseMoveSpeed ?? hit.moveSpeed) * (1 - num(v3.slowPercent, 40) / 100));
         }
       }
     }
@@ -1456,10 +1450,11 @@ export class GameScene extends Phaser.Scene {
     if (id === 'cleave') {
       soundFX.playSword();
       const hitSet = new Set<string>();
-      const wideArc = this.hasRelic('vanguard_relic_1');
-      const minA = wideArc ? -0.65 : -0.5;
-      const maxA = wideArc ? 0.65 : 0.5;
-      const effRange = wideArc ? range * 1.25 : range;
+      const v1 = this.relicMod('vanguard_relic_1');
+      const halfArc = v1 ? 0.5 * (1 + num(v1.arcBonusPercent, 25) / 100) : 0.5;
+      const minA = -halfArc;
+      const maxA = halfArc;
+      const effRange = v1 ? range * (1 + num(v1.rangeBonusPercent, 25) / 100) : range;
       for (let a = minA; a <= maxA + 0.001; a += 0.25) {
         const rx = ux * Math.cos(a) - uy * Math.sin(a);
         const ry = ux * Math.sin(a) + uy * Math.cos(a);
@@ -1480,10 +1475,10 @@ export class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: arc, alpha: 0, duration: 200, onComplete: () => arc.destroy() });
       const flash = this.add.circle(p.x, p.y, effRange + 8, 0xffb703, 0).setStrokeStyle(3, 0xffb703, 0.6).setBlendMode(Phaser.BlendModes.ADD).setDepth(43);
       this.tweens.add({ targets: flash, scale: 1.12, alpha: 0, duration: 180, onComplete: () => flash.destroy() });
-      if (wideArc && hitSet.size >= 2) {
-        this.tempArmorBonus = 10;
-        this.tempArmorTimer = 3.0;
-        this.addDamageNumber(p.x, p.y - 42, '+10 ARMOR', 0xe8a33d);
+      if (v1 && hitSet.size >= num(v1.minEnemiesHit, 3)) {
+        this.tempArmorBonus = num(v1.armorOnMultiHit, 10);
+        this.tempArmorTimer = num(v1.buffDuration, 3);
+        this.addDamageNumber(p.x, p.y - 42, `+${this.tempArmorBonus} ARMOR`, 0xe8a33d);
       }
     } else if (id === 'shield_bash') {
       soundFX.playShield();
@@ -1500,7 +1495,8 @@ export class GameScene extends Phaser.Scene {
       }
       p.shieldTimer = 300;
       p.shieldAmount = 40 + stats.maxHealth * 0.15;
-      if (this.hasRelic('vanguard_relic_2')) p.shieldAmount *= 1.5;
+      const v2a = this.relicMod('vanguard_relic_2');
+      if (v2a) p.shieldAmount *= num(v2a.shieldMultiplier, 1.5);
       this.addDamageNumber(p.x, p.y, 'SHIELD', 0x7fd98f);
       const sh = this.add.circle(p.x + ux * 20, p.y + uy * 20, 42, 0x7fd98f, 0.4).setBlendMode(Phaser.BlendModes.ADD).setDepth(45);
       this.tweens.add({ targets: sh, scale: 1.5, alpha: 0, duration: 220, onComplete: () => sh.destroy() });
@@ -1519,8 +1515,9 @@ export class GameScene extends Phaser.Scene {
           });
           this.tweens.add({ targets: e.sprite, scaleX: 1.12, scaleY: 1.12, yoyo: true, duration: 300 });
           this.dealDamage(e, p.damage * damageMult + stats.elementalDamage, 'player');
-          if (this.hasRelic('arcanist_relic_2')) {
-            e.hitstunTimer = Math.max(e.hitstunTimer, 1.5);
+          const a2 = this.relicMod('arcanist_relic_2');
+          if (a2) {
+            e.hitstunTimer = Math.max(e.hitstunTimer, num(a2.freezeDuration, 1.5));
             e.aiState = 'hitstun';
             e.telegraph.clear();
             e.sprite.setTint(0x66ccff);
@@ -1534,9 +1531,10 @@ export class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: frostRing, scale: 1.15, alpha: 0, duration: 360, onComplete: () => frostRing.destroy() });
     } else if (id === 'rapid_shot') {
       soundFX.playArrow();
-      const arrowCount = this.hasRelic('ranger_relic_1') ? 6 : 4;
+      const r1 = this.relicMod('ranger_relic_1');
+      const arrowCount = 4 + num(r1?.extraProjectiles, 0);
       const mid = (arrowCount - 1) / 2;
-      const step = this.hasRelic('ranger_relic_1') ? 0.22 : 0.25;
+      const step = r1 ? 0.22 : 0.25;
       for (let i = 0; i < arrowCount; i++) {
         const spread = (i - mid) * step;
         const rx = ux * Math.cos(spread) - uy * Math.sin(spread);
@@ -1550,11 +1548,12 @@ export class GameScene extends Phaser.Scene {
       this.dashTimer = 12;
       const trail = this.add.circle(p.x, p.y, 14, 0x66e0ff).setDepth(45).setAlpha(0.6).setBlendMode(Phaser.BlendModes.ADD);
       this.tweens.add({ targets: trail, alpha: 0, scale: 0, duration: 200, onComplete: () => trail.destroy() });
-      if (this.hasRelic('ranger_relic_2')) {
+      const r2 = this.relicMod('ranger_relic_2');
+      if (r2) {
         for (const e of [...this.enemies]) {
           if (e.health > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 95) {
-            this.dealDamage(e, p.damage * 0.8, 'player');
-            if (e.health > 0) e.shockTimer = 3.0;
+            this.dealDamage(e, p.damage * num(r2.trailDamageMultiplier, 0.8), 'player');
+            if (e.health > 0) e.shockTimer = num(r2.shockDuration, 3.0);
           }
         }
         const zap = this.add.circle(p.x, p.y, 95, 0x66e0ff).setDepth(42).setAlpha(0.3);
@@ -1605,7 +1604,12 @@ export class GameScene extends Phaser.Scene {
     p.health = Math.min(stats.maxHealth, p.health + 1.5 * sec);
     this.save.health = p.health;
     this.save.mana = p.mana;
-    this.store.set(this.save);
+    // Throttle store notifications to ~5 Hz — HUD doesn't need 60 Hz vitals.
+    this.vitalSyncTimer += sec;
+    if (this.vitalSyncTimer >= 0.2) {
+      this.vitalSyncTimer = 0;
+      this.store.set(this.save);
+    }
   }
 
   private updateEnemyAI(sec: number) {
@@ -1626,7 +1630,7 @@ export class GameScene extends Phaser.Scene {
 
       if (e.bleedTimer > 0 && e.bleedStacks > 0) {
         e.bleedTimer -= sec;
-        e.health -= 5 * e.bleedStacks * sec;
+        e.health -= num(this.relicMod('vanguard_relic_3')?.bleedDamagePerSec, 5) * e.bleedStacks * sec;
         if (e.bleedTimer <= 0) e.bleedStacks = 0;
         if (e.health <= 0) {
           this.killEnemy(e);
@@ -1772,7 +1776,7 @@ export class GameScene extends Phaser.Scene {
         }
       }
 
-      // healthBar, and bossBar rendering block
+      // healthBar rendering
       e.healthBar.clear();
       e.healthBar.lineStyle(2, 0x000000, 1);
       e.healthBar.fillStyle(0x000000, 0.7);
@@ -1780,22 +1784,6 @@ export class GameScene extends Phaser.Scene {
       e.healthBar.fillStyle(0xff0000, 1);
       e.healthBar.fillRect(e.x - 22, e.y - 24, 44 * (e.health / e.maxHealth), 5);
       e.healthBar.setDepth(21 + e.y * 0.01);
-
-      e.healthBar.clear();
-      e.healthBar.lineStyle(2, 0x000000, 1);
-      e.healthBar.fillStyle(0x000000, 0.7);
-      e.healthBar.fillRect(e.x - 22, e.y - 24, 44, 5);
-      e.healthBar.fillStyle(0xff0000, 1);
-      e.healthBar.fillRect(e.x - 22, e.y - 24, 44 * (e.health / e.maxHealth), 5);
-      e.healthBar.setDepth(21 + e.y * 0.01);
-
-      if (e.isBoss && e.bossBar) {
-        e.bossBar.clear();
-        if (this.bossNameText) {
-          this.bossNameText.destroy();
-          this.bossNameText = null;
-        }
-      }
     }
   }
 
@@ -1829,9 +1817,10 @@ export class GameScene extends Phaser.Scene {
           }
           // Fireball: Arcanist Relic 1 - burning ground zone
           if (pr.kind === 'fireball') {
-            if (this.hasRelic('arcanist_relic_1')) {
+            const a1 = this.relicMod('arcanist_relic_1');
+            if (a1) {
               const zoneCircle = this.add.circle(pr.x, pr.y, 70, 0xff5500).setDepth(19).setAlpha(0.22);
-              this.burnZones.push({ x: pr.x, y: pr.y, timer: 4.0, tickTimer: 0.5, damage: pr.damage * 0.4, circle: zoneCircle });
+              this.burnZones.push({ x: pr.x, y: pr.y, timer: num(a1.groundDuration, 4), tickTimer: 0.5, damage: pr.damage * num(a1.damagePercentPerSec, 40) / 100, circle: zoneCircle });
             }
             const splashDamage = pr.damage * 0.6;
             for (const e of this.enemies) {
@@ -1845,15 +1834,21 @@ export class GameScene extends Phaser.Scene {
             const boom = this.add.circle(pr.x, pr.y, 75, 0xff6b2b).setDepth(42).setAlpha(0.35);
             this.tweens.add({ targets: boom, radius: 0, alpha: 0, duration: 250, onComplete: () => boom.destroy() });
           }
-          // Bolt: Arcanist Relic 3 - chain to nearby enemies
-          if (pr.kind === 'bolt' && this.hasRelic('arcanist_relic_3')) {
+          // Bolt: Arcanist Relic 3 - chain to nearby enemies; each chain raises chained damage
+          const a3 = this.relicMod('arcanist_relic_3');
+          if (pr.kind === 'bolt' && a3) {
+            const chainMult = num(a3.chainDamageMultiplier, 0.6);
+            const chainStep = num(a3.damageBonusPerChain, 10) / 100;
+            const chainCap = num(a3.maxDamageBonus, 50) / 100;
+            const maxChains = num(a3.chainCount, 2);
             let chained = 0;
             for (const ch of this.enemies) {
-              if (chained >= 2) break;
+              if (chained >= maxChains) break;
               if (ch !== target && ch.health > 0) {
                 const d = Math.hypot(ch.x - target.x, ch.y - target.y);
                 if (d < 140) {
-                  this.dealDamage(ch, pr.damage * 0.6, 'player');
+                  const chainBonus = Math.min(chainCap, chained * chainStep);
+                  this.dealDamage(ch, pr.damage * chainMult * (1 + chainBonus), 'player');
                   const line = this.add.line(0, 0, target.x, target.y, ch.x, ch.y, 0x7aa3e8).setOrigin(0, 0).setDepth(45);
                   this.tweens.add({ targets: line, alpha: 0, duration: 150, onComplete: () => line.destroy() });
                   chained++;
@@ -1861,8 +1856,9 @@ export class GameScene extends Phaser.Scene {
               }
             }
           }
-          // Arrow: Ranger Relic 1 - 15% chance to pierce
-          if (pr.kind === 'arrow' && this.hasRelic('ranger_relic_1') && Math.random() < 0.15) {
+          // Arrow: Ranger Relic 1 - chance to pierce
+          const r1p = this.relicMod('ranger_relic_1');
+          if (pr.kind === 'arrow' && r1p && Math.random() < num(r1p.pierceChance, 15) / 100) {
             pr.piercedIds = pr.piercedIds || [];
             pr.piercedIds.push(target.id);
             hit = false;
@@ -1894,6 +1890,15 @@ export class GameScene extends Phaser.Scene {
 
   private hasRelic(id: string): boolean {
     return (this.save.relics || []).includes(id);
+  }
+
+  // Single source of truth for relic numbers: relics.json `modifier`.
+  // Returns undefined when the relic isn't owned; values are untyped JSON,
+  // so callers coerce with `num()`.
+  private relicMod(id: string): Record<string, number> | undefined {
+    if (!this.hasRelic(id)) return undefined;
+    const def = GAME_DATA.relics.find((r) => r.id === id);
+    return (def?.modifier ?? {}) as Record<string, number>;
   }
 
   private updateDrops(sec: number) {
@@ -2164,8 +2169,6 @@ export class GameScene extends Phaser.Scene {
     if (this.pointer.leftButtonDown() && this.attackCooldown <= 0) {
       this.tryBasicAttack();
     }
-    if (this.attackCooldown > 0) this.attackCooldown -= sec * 60;
-
     this.updateCooldowns(sec);
 
     if (this.ashBurnActive) {
