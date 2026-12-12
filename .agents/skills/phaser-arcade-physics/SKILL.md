@@ -8,6 +8,8 @@ description: >
   (`physics-tuning`).
 ---
 
+> **PROJECT CONTEXT (ASHEN REALM):** This skill targets Phaser 4. This project pins **Phaser 3.80.1** — apply the Arcade Physics rules but keep Phaser 3 APIs. Wall sliding here is custom (`moveEntityWithWallSlide` in `GameScene.ts`) with top-down sprites, not platformers; bodies are centered via `(spriteSize - bodySize) / 2` offsets (see DEV_LOG.md §1.6 — never negative offsets).
+
 # Phaser 4 Arcade Physics
 
 Moves and collides sprites with Phaser's Arcade engine: axis-aligned rectangles and circles,

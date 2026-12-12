@@ -7,6 +7,8 @@ description: >
   (`phaser-arcade-physics`), HUD layout (`game-ui-ux`) or PixiJS (`pixijs-rendering`).
 ---
 
+> **PROJECT CONTEXT (ASHEN REALM):** This skill targets Phaser 4. This project pins **Phaser 3.80.1** — the `v3→v4` migration notes are informational only. Project conventions override this skill: `update(_time, delta)` with clamped frame time, scenes under `src/game/scenes/`, HUD as React overlay in `src/ui/`, and the guardrails in `AGENTS.md` (scene shutdown cleanup, single stat source of truth via `deriveStats`).
+
 # Phaser 4 core
 
 Builds the foundation of a Phaser game: one `Phaser.Game`, a scene per screen, assets loaded

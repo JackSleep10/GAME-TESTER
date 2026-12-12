@@ -6,6 +6,8 @@ risk: unknown
 source: community
 ---
 
+> **PROJECT CONTEXT (ASHEN REALM):** The `game-development/*` sub-skills this routes to are not installed in this repo. Prefer the project-local skills instead: `ashen-game-architect` (phase gates), `phaser-core` / `phaser-arcade-physics`, `game-feel`, `game-ui-ux`, `rpg`, `save-systems`, `level-design`, plus `DEV_LOG.md` for hard-won local lessons. Treat this file as generic orientation only.
+
 # Game Development
 
 > **Orchestrator skill** that provides core principles and routes to specialized sub-skills.

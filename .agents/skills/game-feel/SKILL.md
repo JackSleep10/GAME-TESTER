@@ -7,6 +7,8 @@ description: >
   buffering (`input-systems`), camera follow (`camera-systems`) or HUD layout (`game-ui-ux`).
 ---
 
+> **PROJECT CONTEXT (ASHEN REALM):** Godot/Unity examples here are engine-neutral advice — translate timings to Phaser timers/tweens. ASHEN already implements trauma shake (`triggerFeedback`), hit-stop, knockback and combo scaling in `GameScene.ts`; accessibility toggle (Reduce Screen Shake) lives in `PanelPause.tsx`. Keep `sec`-clamped delta times, never raw frames.
+
 # Game feel (juice)
 
 Feedback sells an action: several small, brief, exaggerated responses fired together on one

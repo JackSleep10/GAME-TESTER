@@ -3,6 +3,8 @@ name: schell-game-design
 description: Use this skill when helping with early game concept planning before coding, especially when a user wants to evaluate, pressure-test, refine, or build a game idea using Jesse Schell's The Art of Game Design lenses. It guides a novice designer through staged questioning around intended player experience, the four elements of mechanics/story/aesthetics/technology, core loop strength, player motivation, and an honest go/no-go design assessment.
 ---
 
+> **PROJECT CONTEXT (ASHEN REALM):** Applies to pre-production decisions only — ASHEN is already mid-production (Phase 5), so use this for evaluating NEW features (new biomes, prestige system, classes) before implementing, not for general coding questions. Pair with `game-design` and `ashen-game-architect`.
+
 # Schell Game Design
 
 ## Overview

@@ -9,6 +9,8 @@ allowed-tools: Read Write Edit Bash summer_write_file summer_read_file summer_cr
 paths: ["painted/**", "**/*.gdshader", "**/*.gd", "**/*.tscn"]
 ---
 
+> **PROJECT CONTEXT (ASHEN REALM):** Most of this skill's referenced files are MISSING from this repo (`_building-blocks/tools/*`, `blockout_builder.gd`, `paint_projection.gdshader`, all `*.gd` scenes, the Summer-engine toolchain) — only `_building-blocks/blender-route.md` and this SKILL.md exist. What actually works here: the Blender 5.3 CYCLES pipeline in `scripts/blender-render-*.py` + `assets_source/ashen_realm_props.blend` (4 floor tiles, wall, 4 props, 2× native 1:1 HD-2D sprites). Use `painted-25d-world` principles (fixed camera, contact shadows, no painted cast shadows) via that pipeline, not the Summer engine path.
+
 # Painted 2.5D world
 
 The world looks like one hand-painted illustration, but it is real 3D: the player walks behind houses, enters

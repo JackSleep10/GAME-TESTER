@@ -8,6 +8,8 @@ description: >
   (`input-systems`).
 ---
 
+> **PROJECT CONTEXT (ASHEN REALM):** The referenced `references/layout-and-flow.md` does not exist in this repo. The HUD is a React/DOM overlay (`src/ui/HUD.tsx`, panels in `src/ui/panels/`) over a Phaser canvas — no gamepad focus system, keyboard/mouse only. Principles to keep: event-driven HUD (`store.subscribe` + `gameEvents`, never per-frame polling), min tap targets, ≥4.5:1 text contrast, modal `z-index` above HUD, `pointerdown` + `preventDefault` on slots so canvas keeps focus.
+
 # Game UI/UX
 
 Make every HUD and menu work on a phone, an ultrawide monitor and a TV, with a mouse or only a

@@ -8,6 +8,8 @@ description: >
   (`platformer`).
 ---
 
+> **PROJECT CONTEXT (ASHEN REALM):** Godot checks don't map 1:1 — levels are procedural rooms (`buildMap()` / `spawnEnemies()` in `GameScene.ts`), not hand-authored scenes. Keep the enforced guards: 420 px spawn exclusion around (300,300), 90 px spawn/portal buffer, 1.5 s entrance grace (`invuln = 90`), 520 px aggro leash, exit portal only after clear. Pacing is room-clear → reward, not platforming metrics.
+
 # Level design
 
 A level is a sequence of intended experiences delivered through space. The order that works:

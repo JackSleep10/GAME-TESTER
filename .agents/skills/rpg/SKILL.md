@@ -8,6 +8,8 @@ description: >
   (`dialogue-systems`).
 ---
 
+> **PROJECT CONTEXT (ASHEN REALM):** Directly applicable. Ground truth in `src/data/*.json` + `deriveStats` in `save.ts` (base = persisted `save.stats` incl. level-ups + equipment affixes + item bases). Relic effects are data-driven from `relics.json` `modifier` — never hardcode relic numbers. XP/loot pacing lives in `save.ts` (`levelFromXp`, `spawnLoot`); enemies.json holds per-kind rewards.
+
 # RPG
 
 Owns the numbers that make a character grow: stats, levels, damage, items and quests. Design by

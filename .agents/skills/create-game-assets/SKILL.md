@@ -8,6 +8,8 @@ description: >
   (`audio-design`).
 ---
 
+> **PROJECT CONTEXT (ASHEN REALM):** The referenced helpers are MISSING from this repo: `assets/asset-manifest.json`, `scripts/asset_report.py`, `scripts/build_preview_sheet.py`, and `references/*.md` — the QA gate below cannot be run as written. What exists: `scripts/process-hd2d-sprites.py` (chroma-key/BFS cleanup for AI-generated HD-2D sprites; magenta `#FF00FF` for green outfits), `scripts/generate-pixel-assets.mjs` (procedural PNG gen), and `public/assets/pixel/` (committed output). If you add assets, keep the same workflow: generate → process with the Python script → verify at native scale in-game → log in DEV_LOG.md.
+
 # Create Game Assets
 
 Turn a game's visual intent into a consistent, engine-ready asset set. Treat image generation as

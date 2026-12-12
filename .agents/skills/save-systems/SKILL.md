@@ -8,6 +8,8 @@ description: >
   `visual-novel`).
 ---
 
+> **PROJECT CONTEXT (ASHEN REALM):** Godot/Python examples need porting — this project persists to `localStorage` via `src/game/save.ts` (`SAVE_KEY`, backup slot `*.bak`, version refuse-newer, `deriveStats` recompute). Round-trip smoke test: `scripts/test-save.mjs` (`npm test`). Keep single-slot + backup; any schema change bumps `SAVE_VERSION` and adds a migration step.
+
 # Save systems
 
 A save file is a serialized snapshot of game state that must survive crashes, restarts and
