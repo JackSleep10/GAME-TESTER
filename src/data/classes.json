@@ -1,0 +1,119 @@
+{
+  "vanguard": {
+    "id": "vanguard",
+    "name": "Vanguard",
+    "description": "Melee warrior. High survivability with cleave and defensive abilities.",
+    "color": "#e8a33d",
+    "stats": {
+      "str": 16,
+      "dex": 10,
+      "int": 10,
+      "vit": 14,
+      "maxHealth": 160,
+      "maxMana": 40,
+      "damage": 12,
+      "attackSpeed": 1.0,
+      "critChance": 5,
+      "critMultiplier": 150,
+      "armor": 6,
+      "elementalDamage": 0,
+      "manaCostReduction": 0,
+      "dodgeChance": 0,
+      "moveSpeed": 200,
+      "xpGain": 0,
+      "goldGain": 0
+    },
+    "skills": [
+      "basic_attack",
+      "cleave",
+      "shield_bash"
+    ],
+    "startingWeapon": {
+      "id": "iron_cleaver",
+      "name": "Iron Cleaver",
+      "slot": "weapon",
+      "rarity": "common",
+      "baseDamage": 6,
+      "affixes": [],
+      "color": "#8a8a8a"
+    }
+  },
+  "arcanist": {
+    "id": "arcanist",
+    "name": "Arcanist",
+    "description": "Elemental mage. AoE attacks with mana management.",
+    "color": "#7aa3e8",
+    "stats": {
+      "str": 10,
+      "dex": 10,
+      "int": 16,
+      "vit": 10,
+      "maxHealth": 90,
+      "maxMana": 110,
+      "damage": 10,
+      "attackSpeed": 1.0,
+      "critChance": 5,
+      "critMultiplier": 150,
+      "armor": 2,
+      "elementalDamage": 8,
+      "manaCostReduction": 0,
+      "dodgeChance": 0,
+      "moveSpeed": 210,
+      "xpGain": 0,
+      "goldGain": 0
+    },
+    "skills": [
+      "basic_attack",
+      "fireball",
+      "frost_nova"
+    ],
+    "startingWeapon": {
+      "id": "oak_wand",
+      "name": "Oak Wand",
+      "slot": "weapon",
+      "rarity": "common",
+      "baseDamage": 4,
+      "affixes": [],
+      "color": "#a67c52"
+    }
+  },
+  "ranger": {
+    "id": "ranger",
+    "name": "Ranger",
+    "description": "Ranged striker. High mobility and critical hit specialization.",
+    "color": "#a3d977",
+    "stats": {
+      "str": 10,
+      "dex": 16,
+      "int": 10,
+      "vit": 10,
+      "maxHealth": 100,
+      "maxMana": 60,
+      "damage": 9,
+      "attackSpeed": 1.0,
+      "critChance": 12,
+      "critMultiplier": 150,
+      "armor": 2,
+      "elementalDamage": 0,
+      "manaCostReduction": 0,
+      "dodgeChance": 0,
+      "moveSpeed": 240,
+      "xpGain": 0,
+      "goldGain": 0
+    },
+    "skills": [
+      "basic_attack",
+      "rapid_shot",
+      "evade"
+    ],
+    "startingWeapon": {
+      "id": "hunter_bow",
+      "name": "Hunter Bow",
+      "slot": "weapon",
+      "rarity": "common",
+      "baseDamage": 5,
+      "affixes": [],
+      "color": "#5d4037"
+    }
+  }
+}

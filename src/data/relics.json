@@ -1,0 +1,128 @@
+[
+  {
+    "id": "vanguard_relic_1",
+    "name": "Bulwark's Resolve",
+    "classId": "vanguard",
+    "rarity": "magic",
+    "description": "Cleave hits 25% wider arc and grants +10 armor for 3s after hitting 3+ enemies.",
+    "affectedSkill": "cleave",
+    "modifier": {
+      "type": "cleave_arc_bonus",
+      "arcBonusPercent": 25,
+      "armorOnMultiHit": 10,
+      "minEnemiesHit": 3,
+      "buffDuration": 3
+    }
+  },
+  {
+    "id": "vanguard_relic_2",
+    "name": "Aegis of the Fallen",
+    "classId": "vanguard",
+    "rarity": "magic",
+    "description": "Shield Bash shield amount increased by 50% and reflects 30% of blocked damage to attackers.",
+    "affectedSkill": "shield_bash",
+    "modifier": {
+      "type": "shield_bash_enhance",
+      "shieldMultiplier": 1.5,
+      "reflectPercent": 30
+    }
+  },
+  {
+    "id": "vanguard_relic_3",
+    "name": "Titan's Grip",
+    "classId": "vanguard",
+    "rarity": "rare",
+    "description": "Basic Attacks apply a stacking bleed (5 damage/sec, max 3 stacks). At max stacks, enemies are slowed by 40%.",
+    "affectedSkill": "basic_attack",
+    "modifier": {
+      "type": "basic_attack_bleed",
+      "bleedDamagePerSec": 5,
+      "maxStacks": 3,
+      "slowPercent": 40,
+      "slowDuration": 2
+    }
+  },
+  {
+    "id": "arcanist_relic_1",
+    "name": "Emberheart Focus",
+    "classId": "arcanist",
+    "rarity": "magic",
+    "description": "Fireball leaves a burning ground for 4s dealing 40% spell damage per second to enemies standing in it.",
+    "affectedSkill": "fireball",
+    "modifier": {
+      "type": "fireball_ground_burn",
+      "groundDuration": 4,
+      "damagePercentPerSec": 40
+    }
+  },
+  {
+    "id": "arcanist_relic_2",
+    "name": "Winter's Grasp",
+    "classId": "arcanist",
+    "rarity": "magic",
+    "description": "Frost Nova applies a stacking chill (5% slow per stack, max 5). At max stacks, enemies freeze for 1.5s.",
+    "affectedSkill": "frost_nova",
+    "modifier": {
+      "type": "frost_nova_chill_stacks",
+      "chillSlowPerStack": 5,
+      "maxStacks": 5,
+      "freezeDuration": 1.5
+    }
+  },
+  {
+    "id": "arcanist_relic_3",
+    "name": "Arcane Conduit",
+    "classId": "arcanist",
+    "rarity": "rare",
+    "description": "Arcane Bolt chains to 2 nearby enemies at 60% damage. Each chain increases next bolt's damage by 10% (max 50%).",
+    "affectedSkill": "arcane_bolt",
+    "modifier": {
+      "type": "arcane_bolt_chain",
+      "chainCount": 2,
+      "chainDamageMultiplier": 0.6,
+      "damageBonusPerChain": 10,
+      "maxDamageBonus": 50
+    }
+  },
+  {
+    "id": "ranger_relic_1",
+    "name": "Quiver of Winds",
+    "classId": "ranger",
+    "rarity": "magic",
+    "description": "Rapid Shot fires 2 additional arrows (6 total) in a wider fan. Each arrow has 15% chance to pierce.",
+    "affectedSkill": "rapid_shot",
+    "modifier": {
+      "type": "rapid_shot_extra_projectiles",
+      "extraProjectiles": 2,
+      "pierceChance": 15
+    }
+  },
+  {
+    "id": "ranger_relic_2",
+    "name": "Stormwalker's Boots",
+    "classId": "ranger",
+    "rarity": "magic",
+    "description": "Evade leaves a lightning trail that zaps enemies for 80% damage and applies Shock (takes 15% more damage for 3s).",
+    "affectedSkill": "evade",
+    "modifier": {
+      "type": "evade_lightning_trail",
+      "trailDamageMultiplier": 0.8,
+      "shockDamageIncrease": 15,
+      "shockDuration": 3
+    }
+  },
+  {
+    "id": "ranger_relic_3",
+    "name": "Hawkseye Pendant",
+    "classId": "ranger",
+    "rarity": "rare",
+    "description": "Basic Attacks have 20% chance to fire a homing arrow at a second nearby enemy (70% damage, prioritizes lowest HP).",
+    "affectedSkill": "basic_attack",
+    "modifier": {
+      "type": "basic_attack_homing_arrow",
+      "procChance": 20,
+      "homingDamageMultiplier": 0.7,
+      "targetPriority": "lowest_hp"
+    }
+  }
+]

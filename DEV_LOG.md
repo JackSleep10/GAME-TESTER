@@ -1,0 +1,348 @@
+# DEV_LOG.md — ASHEN REALM: Echoes of the Forsaken
+
+---
+
+## Section 1: Bug Prevention Register (ความผิดพลาดที่เคยเจอและวิธีป้องกันถาวร)
+
+> **Purpose:** Permanent record of real bugs caught in this project and the concrete prevention rules that stop them from recurring. **Read this before editing any code.**
+
+---
+
+### 1. Phaser 3 `update(_time, delta)` Signature & Frame-Time Clamping
+
+**Bug:** Using `update(dt)` (single argument) reads Phaser's elapsed `time` (milliseconds since game start) as `delta`, causing massive time steps that teleport entities into corners/walls.
+
+**Root Cause:** Phaser 3 passes `(time, delta)` to `update()` — `time` is total elapsed ms, `delta` is ms since last frame. A 1-arg `update(dt)` binds `time` to `dt`.
+
+**Prevention Rule:**
+```typescript
+// ALWAYS use this exact signature:
+update(_time: number, delta: number) {
+  const sec = Math.min((delta || 16) / 1000, 0.05); // clamp to 50ms max
+  // ... use `sec` for all time-based math
+}
+```
+- Never write `update(dt)` or `update(time, dt)`.
+- Always clamp: `Math.min(delta / 1000, 0.05)`.
+
+---
+
+### 2. Nullish Coalescing (`??`) vs Logical OR (`||`) for Health & Mana
+
+**Bug:** Using `this.save.health || stats.maxHealth` treats `0` as falsy, refilling HP to max *before* `playerDeath()` runs — player never actually dies at 0 HP.
+
+**Root Cause:** JavaScript `||` coerces `0` → `false`, so `0 || max` = `max`. Nullish `??` only falls back on `null`/`undefined`.
+
+**Prevention Rule:**
+```typescript
+// ALWAYS use nullish coalescing for vitals:
+this.save.health ?? stats.maxHealth
+this.save.mana ?? stats.maxMana
+```
+- Never use `||` for `health`, `mana`, `stamina`, or any vital that can legitimately be `0`.
+
+---
+
+### 3. Single Source of Truth: `deriveStats(save)` for All Live Stats
+
+**Bug:** Level-up, Skill Tree passives, and equipment affixes each applied stats in different places, causing desync (e.g., unequipping didn't remove affix bonuses, skill points double-counted).
+
+**Root Cause:** No centralized stat derivation; multiple mutation paths wrote to `save.stats` directly.
+
+**Prevention Rule:**
+- **All live stat reads** go through `deriveStats(save)` in `src/game/save.ts`.
+- `deriveStats` composes: `baseClassStats(level)` + `skillTreePassives(save)` + `equipmentAffixes(save)`.
+- Never read `save.stats` directly for gameplay logic; never write computed stats back to `save.stats`.
+
+---
+
+### 4. Scene Lifecycle Cleanup (Subscriptions, Events, Transient Entities)
+
+**Bug:** Switching scenes (e.g., `GameScene` → `ClassSelectScene` → `GameScene`) leaked `store` subscriptions, `gameEvents` listeners, and transient entities (drops, projectiles, damage numbers), causing duplicate handlers, memory leaks, and ghost entities.
+
+**Root Cause:** No systematic cleanup on `shutdown`; `init()` didn't reset paused/velocity flags.
+
+**Prevention Rule:**
+```typescript
+// In every Scene:
+init() {
+  this.isPaused = false;
+  this.playerVelocity.set(0, 0);
+  // reset any per-run flags
+}
+
+create() {
+  // Store cleanup handles:
+  this.storeUnsub = store.subscribe(...);
+  this.eventHandlers = [
+    gameEvents.on('event', handler),
+    // ...
+  ];
+  this.events.once('shutdown', this.cleanup, this);
+}
+
+cleanup() {
+  this.storeUnsub?.();
+  this.eventHandlers?.forEach(off => off());
+  this.clearTransientEntities(); // drops, projectiles, damageNumbers
+}
+
+// When changing zones within GameScene:
+clearTransientEntities() {
+  this.drops?.clear(true);
+  this.projectiles?.clear(true);
+  this.damageNumbers?.clear(true);
+}
+```
+- Always stop previous scene before starting next: `this.scene.stop('GameScene'); this.scene.start('GameScene');`
+
+---
+
+### 5. Safe Spawn / Portal Buffer (90px) & Wall-Slide for Enemies
+
+**Bug:** Random wall generation placed walls on top of player spawn `(300, 300)` or exit portal `exitZone`, soft-locking runs. Enemies spawned inside walls or tunneled through corners.
+
+**Root Cause:** No exclusion zone around critical points; enemy movement used raw `setVelocity` without collision slide.
+
+**Prevention Rule:**
+- **Generation:** When placing random walls, reject any wall intersecting a 90px-radius circle around `(300, 300)` (spawn) and `exitZone` (portal).
+- **Validation:** `isInsideAnyWall(x, y, radius)` checks all wall bodies before confirming spawn/portal positions.
+- **Enemy Movement:** Use `moveEntityWithWallSlide(entity, targetX, targetY, speed)` (Arcade Physics `body.blocked` + slide along normals) instead of direct velocity setting.
+
+---
+
+### 6. Phaser Arcade Physics `body.setOffset(x, y)` is Top-Left Relative
+
+**Bug:** Hitboxes misaligned — setting negative offsets (e.g., `setOffset(-8, -8)`) to "center" the body shifted it off the sprite, causing phantom collisions or misses.
+
+**Root Cause:** `setOffset(x, y)` positions the physics body's **top-left corner** relative to the sprite's top-left. It is **not** a center offset.
+
+**Prevention Rule:**
+```typescript
+// To center a body of size (bodyW, bodyH) on a sprite of size (spriteW, spriteH):
+const offsetX = (spriteW - bodyW) / 2;
+const offsetY = (spriteH - bodyH) / 2;
+sprite.body.setOffset(offsetX, offsetY); // ALWAYS ≥ 0
+```
+- Never use negative values in `setOffset`.
+- Calculate offset as `(spriteSize - bodySize) / 2` for each axis.
+
+---
+
+## Section 2: Development Changelog
+
+---
+
+### 2026-12-11 — Phase 0: Foundation & Data Architecture
+
+**Type:** `Architecture` / `Feature`
+
+**Files Created / Modified:**
+- `src/data/classes.json`
+- `src/data/skills.json`
+- `src/data/enemies.json`
+- `src/data/relics.json`
+- `src/game/dataLoader.ts`
+- `src/game/classes.ts`
+- `src/game/scenes/BootScene.ts`
+- `.agents/skills/ashen-game-architect/SKILL.md`
+- `DEV_LOG.md`
+- `AGENTS.md`
+
+**Summary:**
+Established the data-driven foundation for ASHEN REALM. Created four JSON data files defining all class base stats, skill definitions, enemy archetypes, and relic effects. Implemented `dataLoader.ts` with typed accessors and JSON validation at boot. Refactored `classes.ts` to read exclusively from loaded data (no hardcoded stats). Built `BootScene.ts` to load all assets and transition to `ClassSelectScene`. Authored the `ashen-game-architect` skill documenting the 5-Phase Roadmap, Data-Driven Rule, and Mandatory Logging Rule. Created this `DEV_LOG.md` with the Bug Prevention Register (6 real bugs) and this Phase 0 entry. Updated `AGENTS.md` to register the new skill and add Guardrail #6 (read `DEV_LOG.md` before editing; log every change).
+
+**Root Cause (N/A — Foundation):** N/A
+
+**Prevention Rules Added:** All 6 rules in Section 1 above.
+
+**Build/Test Status:** `npm run build` → **PASS** (zero TypeScript errors, Vite bundle successful).
+
+### 2026-12-11 — Phase 1: Vertical Slice — Core Combat & Game Feel
+
+**Type:** `Feature` / `Architecture` / `Game Feel`
+
+**Files Created / Modified:**
+- `src/game/scenes/GameScene.ts`
+- `DEV_LOG.md`
+
+**Summary:**
+1. **Data-Driven Combat & Enemies:** Connected `spawnEnemies()` to `GAME_DATA.enemies[kind]` and `tryBasicAttack()`/`useSkill()` to `GAME_DATA.skills[id]` (`damageMultiplier`, `hitboxRadius`, `range`).
+2. **Player State Machine:** Added `playerState` (`idle` | `run` | `attack` | `hit` | `dead`) and `playerStateTimer` (reset in `init()` and `playerDeath()` respawn), forward squash-stretch during attack, hit tint (`0xff8888`), and a `playerStateTimer <= 0 && playerState !== 'dead'` guard around walk bob so movement bob never overrides attack/hit scale.
+3. **2.5D Y-Sorting:** Applied dynamic depth (`20 + y * 0.01` on player, enemies, and ground drop sprites; `21 + y * 0.01` on enemy health bars and drop labels; keeping floor `0`, walls `10`, portal `15`, damage text `120`).
+4. **Enemy Windup & Telegraph AI:** Extended `EnemyData` with `aiState` (`chase` | `windup` | `attack` | `hitstun`), `windupTimer`, `hitstunTimer`, and `telegraph` graphics (destroyed in `spawnEnemies()` cleanup and `killEnemy()`). Enemies telegraph melee swings with a crimson warning ring (`0xff3b30`, depth `18`) before dealing damage, and hitstun cancels windups cleanly.
+5. **Game Feel (`hitstopTimer`, Knockback, White Flash, `CRIT!`):** Added `hitstopTimer` freeze frames (`0.08s` crit / `0.045s` normal), camera shake, enemy white hit-flash (`setTintFill(0xffffff)` + 90ms delayed clear), directional knockback via `moveEntityWithWallSlide`, and bold stroked `CRIT! <amount>` floating damage text (`amount: number | string`).
+
+**Root Cause / Operational Lessons:**
+- Widened `addDamageNumber` `amount` parameter to `number | string` so string indicators (`BLOCK`, `DODGE`, `+100G`, `Boss Loot!`) remain type-safe alongside numeric `CRIT!` formatting.
+- Guarded walk-bob `setScale` with `playerStateTimer <= 0` so idle/run scale resets do not stomp active attack/hit squash-stretch frames.
+- Scoped `deepseek-harness` (`dsh_run_task`) prompts to 1–3 localized edits with explicit line ranges and no internal shell runs to stay well within NVIDIA NIM rate limits and the 150s–180s MCP timeout.
+
+**Prevention Rules Added:**
+- Keep `addDamageNumber` compatible with `number | string` at the signature boundary.
+- Guard locomotion scale/rotation updates against active action/hit state timers (`playerStateTimer <= 0`).
+- Break large multi-section DSH tasks into sequential micro-tasks of 1–3 edits each.
+
+**Build/Test Status:** `npm run build` → **PASS** (`tsc --noEmit && vite build`, 54 modules) + Browser QA verified.
+
+### 2026-12-11 — Phase 1 QA Polish & Phase 2: All Classes, Ash-Burn Gauge (Option A) & Relic System
+
+**Type:** `Feature` / `Bugfix` / `UI/UX`
+
+**Files Created / Modified:**
+- `src/game/types.ts`
+- `src/game/save.ts`
+- `src/ui/App.tsx`
+- `src/ui/HUD.tsx`
+- `src/ui/index.css`
+- `src/game/scenes/GameScene.ts`
+- `DEV_LOG.md`
+
+**Summary:**
+1. **Phase 1 QA Bugfixes (all 7 QA findings resolved):**
+   - Consolidated `[I]`/`[C]`/`[T]`/`[P]`/`[ESC]` panel toggles in `App.tsx` window listener (removing duplicate Phaser bindings) and restored Phaser canvas focus/blur when closing any modal so WASD resumes immediately.
+   - Made HUD skill slots (`1`/`2`/`3`), potion slots (`Q`/`E`), and Ash Ignite (`R`) clickable with automatic `blur()`.
+   - Switched Phaser `1`/`2`/`3`/`Q`/`E`/`R` inputs from frame-polled `JustDown` (which dropped short taps during `hitstopTimer`) to `keydown-*` events gated by `!isPaused && respawnFreezeTimer <= 0 && playerState !== 'dead'`.
+   - Added `respawnFreezeTimer` (`0.8s`), widened death pushback (`380px` radius -> `440px`), and reset all enemies' charge/windup/telegraph states on `playerDeath()`.
+   - Separated co-located drop coordinates (item vs gold vs potion vs relic), widened pickup radius (`30px` -> `48px`), and staggered pickup floating text Y offsets.
+   - Raised `.panel` `z-index` (`80`) and compacted `.hud-bottom-right` buttons (`flex-wrap: nowrap`) to eliminate HUD overlap with Pause modal and narrow-viewport wrapping.
+2. **Phase 2 — All 3 Classes Combat Polish:** Added ranged `Arcane Bolt` (Arcanist) and `Arrow` (Ranger) projectiles on `tryBasicAttack()` with attack state animation across all 3 classes, plus Fireball `60%` AoE splash (`75px`) with explosion VFX.
+3. **Phase 2 — Indie Hook Option A (Ash-Burn Gauge):** Added `ashGauge` (0–100%), `ashBurnActive`, and `ashBurnTimer` (`8.0s`) triggered by `[R]` / clicking HUD Ash Ignite slot: grants **2.0x outgoing damage** with fiery aura/particles in exchange for **2.5% max HP/sec drain** (clamped >= 1 HP) and **+35% incoming damage taken**; fills via hits (`+8` / `+14` crit) and kills (`+15`).
+4. **Phase 2 — Drops & 9 Class Relics:** Extended `SaveData.relics`, added potion (`25%`) and class-matched Relic drops, HUD `.relic-pill` badges, and all 9 Relic skill modifiers (*Bulwark's Resolve*, *Aegis of the Fallen*, *Titan's Grip*, *Emberheart Focus*, *Winter's Grasp*, *Arcane Conduit*, *Quiver of Winds*, *Stormwalker's Boots*, *Hawkseye Pendant*).
+
+**Root Cause / Prevention Rules Added:**
+- Single owner for UI modal hotkeys (`App.tsx`) + explicit canvas focus restoration on modal close.
+- Always load/alias Phaser textures from `BootScene.ts` keys (`loot_bag` + tint) instead of referencing DOM-only paths in world sprites.
+- Iterate `[...this.enemies]` when status ticks (`bleedTimer`, burning ground, reflected shield damage) can call `killEnemy()`.
+- Keep DSH micro-tasks strictly to 1 contiguous region (<= 3 edits) with no post-edit re-reads to stay under NIM rate limits and 150s timeouts.
+
+**Build/Test Status:** `npm run build` → **PASS** (`tsc --noEmit && vite build`, 54 modules) + Browser QA verified (0 console errors across all 3 classes).
+
+### 2026-12-11 — Phase 2 QA Polish & Phase 3: Bonfire Hub, 4 Biomes, Room Choice & Boss Telegraphs
+
+**Type:** `Feature` / `Bugfix` / `Level Design`
+
+**Files Created / Modified:**
+- `src/game/save.ts`
+- `src/ui/HUD.tsx`
+- `src/ui/index.css`
+- `src/ui/panels/PanelWorldModal.tsx`
+- `src/ui/App.tsx`
+- `src/game/scenes/GameScene.ts`
+- `DEV_LOG.md`
+
+**Summary:**
+1. **Phase 2 QA Polish (all 3 observations fixed):**
+   - Added `onMouseDown={(e) => e.preventDefault()}` and explicit `.game-container canvas` focus restoration on HUD slots & menu buttons so mouse clicks never steal canvas keyboard focus.
+   - Changed `.vitals-meta` to `flex-wrap: wrap; justify-content: flex-start; gap: 4px;` so `SP`, `Shield`, and `.relic-pill` badges never overlap.
+   - Restricted `CRIT! ` prefix in `addDamageNumber()` strictly to numeric damage (`isCrit && typeof amount === 'number'`), and added `findClearDropPos()` radial spacing (`34px` conflict threshold, `36px` nudge ring) so multi-enemy drops do not stack labels.
+2. **Phase 3 — Bonfire Sanctuary Hub & 3 NPCs:** Characters start/unlock in `bonfire_hub` with **Bonfire** (full HP/MP rest + Warp Portal to unlocked stages), **Orin the Blacksmith** (+3 weapon damage for 40G + 2 Shards), **Vael the Ash Merchant** (HP/MP potions & Class Relics), and **Oswald the Chronicler** (4-Biome Lore + one-time Ash/Fury blessings).
+3. **Phase 3 — Room Choice, Cursed Shrines, 4 Biomes & Victory:** Stages 1–3 spawn **Cursed Shrines** (-25% HP for +4 Base DMG + Relic/Rare loot) and open **Choose Your Path** (`Left Door: Treasure Vault` vs `Right Door: Elite Ambush` vs `Return to Bonfire Sanctuary`) once cleared. Applied distinct biome floor tints & elite rates (`Ashen Outskirts`, `Forgotten Crypt`, `Corrupted Rift`, `Fallen Sanctum` with Bonfire + Return Portal + Boss Chest `victory` modal).
+4. **Phase 3 — Boss & Elite Clear Telegraphs:** Added `specialState` (`charge_windup`, `ranged_windup`, `aoe_windup`) with crimson charge lane lines, violet spell rings + 5-orb fan, and crimson-gold AoE shockwaves.
+
+**Root Cause / Prevention Rules Added:**
+- Use `onMouseDown={(e) => e.preventDefault()}` alongside canvas focus restoration on interactive HUD elements so Phaser keyboard input stays live.
+- Match all pushed drops (`Treasure Chest`, potions, relics) strictly to the `DroppedItem` interface (`instanceId`, `label`, `pickedUp`).
+- Keep Vite dev server stopped while DeepSeek performs atomic file edits in Windows to avoid `EBUSY` watcher crashes on `.tmp` rename.
+
+**Build/Test Status:** `npm run build` → **PASS** (`tsc --noEmit && vite build`, 55 modules) + 189-step Phase 3 Full Loop Browser QA verified (0 console errors).
+
+### 2026-12-11 — Phase 3 Defect Fixes & Phase 4: UI/UX Polish, Glowing VFX, Lighting & Web Audio
+
+**Type:** `Feature` / `Bugfix` / `Polish` / `Audio`
+
+**Files Created / Modified:**
+- `src/game/audio.ts`
+- `src/ui/index.css`
+- `src/ui/HUD.tsx`
+- `src/game/scenes/GameScene.ts`
+- `DEV_LOG.md`
+
+**Summary:**
+1. **Phase 3 Defect Fixes (all 3 QA issues fixed):**
+   - Replaced overlapping center banners by tracking `activeBanners` in `GameScene.ts` and destroying previous active banners before displaying a new banner cleanly at `SCREEN_H * 0.34`.
+   - Added `isBossChest` on `DroppedItem` so Treasure Vault chests log `"Opened Treasure Chest!"` (`Treasure Loot!`) while only Stage 4's Boss Chest logs `"Opened Boss Chest!"` and triggers the `victory` modal.
+   - Enforced true game pause inside `onPanelState()` (`this.isPaused`, `this.time.paused`, `this.physics.world.pause()/resume()`, `this.tweens.pauseAll()/resumeAll()`) and reset timers on `shutdown` so enemies never move or attack behind open `[I]`/`[C]`/`[T]` modals.
+2. **Phase 4 — UI/UX & Atmospheric Contrast:** Added radial dark-fantasy vignette (`.hud-layer::before`), glowing Portrait Hurt state (`.portrait-frame.hurt` + shake), ornate React Gothic Boss HP Bar (`.boss-hud-bar`, replacing duplicate canvas drawing), and HUD audio mute toggle (`🔊` / `🔇`).
+3. **Phase 4 — Glowing VFX & Lighting:** Added flickering `ADD`-blend ambient glow circles to Hub and Sanctum Bonfires (`depth 14`), aimed Cleave arc VFX along cursor direction, and upgraded Cleave, Shield Bash, Fireball, Frost Nova, Rapid Shot, Evade, and player projectiles with luminous `ADD`-blend glow effects.
+4. **Phase 4 — Procedural Web Audio (`src/game/audio.ts`):** Built zero-dependency synthesized SFX (`playSword`, `playShield`, `playFireball`, `playFrost`, `playArrow`, `playEvade`, `playHit`, `playFootstep`, `playLoot`, `playIgnite`, `playLevelUp`) and 3-mode ambient BGM (`hub`, `dungeon`, `boss`).
+
+**Root Cause / Prevention Rules Added:**
+- Pause Phaser `time`, `physics.world`, and `tweens` alongside `isPaused` in modal listeners (and reset in `shutdown`) to prevent background combat ticks during modals.
+- Clear/replace active center banner texts via `activeBanners` before spawning overlapping announcements.
+- Keep `soundFX` Web Audio calls wrapped safely in `try/catch` and lazily unlocked on user gesture so headless QA browsers never throw audio exceptions.
+
+**Build/Test Status:** `npm run build` → **PASS** (`tsc --noEmit && vite build`, 56 modules) + 274-step Phase 4 Release Browser QA verified (0 console errors, 0 audio errors).
+
+### 2026-12-12 — Option 2 Visual Overhaul (13 HD-2D Sprites + Class Select Portraits) & 5 QA Bugfixes
+
+**Type:** `Visual Overhaul` / `Bugfix` / `UX`
+
+**Files Created / Modified:**
+- `scripts/process-hd2d-sprites.py`
+- `public/assets/pixel/{player_*,enemy_*,npc_*,prop_bonfire,portal_exit,prop_shrine,prop_chest}.png` (13 HD-2D transparent PNG sprites)
+- `src/game/scenes/BootScene.ts`
+- `src/game/scenes/ClassSelectScene.ts`
+- `src/game/scenes/GameScene.ts`
+- `src/ui/HUD.tsx`
+- `src/ui/panels/PanelSkillTree.tsx`
+- `src/ui/index.css`
+- `DEV_LOG.md`
+
+**Summary:**
+1. **HD-2D Core Sprite Replacement (13 Sprites):** Replaced placeholder 16×16 pixel sprites and recycled tints with 13 custom-generated 2.5D Dark Fantasy HD-2D transparent PNGs (`player_vanguard`, `player_arcanist`, `player_ranger`, `enemy_grunt`, `enemy_elite`, `enemy_boss`, `npc_orin`, `npc_vael`, `npc_oswald`, `prop_bonfire`, `portal_exit`, `prop_shrine`, `prop_chest`) processed via edge-seeded BFS + interior pocket chroma-key removal + edge spill suppression in `scripts/process-hd2d-sprites.py`, preloaded in `BootScene.ts`, and fitted with bottom-aligned Arcade Physics hitboxes in `GameScene.ts`.
+2. **Class Select Portrait Upgrade (`ClassSelectScene.ts`):** Added framed 96×96 HD-2D portraits (`portrait_{vanguard,arcanist,ranger}`) and tightened the 2-column stats + skills card layout with zero overlap.
+3. **5 Verified Bugfixes Applied:**
+   - **Responsive HUD Overlap (`index.css`):** Set `.hud-top-left` `z-index: 10` and added `@media (max-width: 1120px)` rules so `.boss-hud-bar` and `.hud-bottom-right` never collide with vitals or skill slots.
+   - **Duplicate Boss Chest Rolls (`GameScene.ts`):** Added retry deduplication (up to 8 tries) when rolling the 2 Boss/Treasure Chest items so chests avoid duplicate item drops.
+   - **Boss Chest Floor Spacing (`GameScene.ts`):** Routed Boss Chest spawn through `findClearDropPos(enemy.x, enemy.y)` so its label no longer overlaps enemy gear drops.
+   - **Minimap Interactables & Portal Visibility (`GameScene.ts` + `HUD.tsx`):** Added Bonfire, Shrine, and NPC markers to the `minimap` payload and enlarged the Warp Portal marker.
+   - **Skill Tree Save & Respawn Log (`PanelSkillTree.tsx` + `GameScene.ts`):** Replaced direct `localStorage.setItem` with `saveGame(next)`, synced `next.health`/`next.mana` on `maxHealth`/`maxMana` passive upgrades, and corrected stage death log/banner text (`"stage entrance"` vs `"the bonfire"`).
+
+**Root Cause / Prevention Rules Added:**
+- Chroma-key sprites whose primary outfit is green (e.g., Ranger) on `#FF00FF` magenta instead of `#00FF00` green, and run both edge-seeded BFS and strict interior pocket passes so enclosed gaps (bows, staves, sword pommels) become cleanly transparent.
+- Always route save persistence through `saveGame()` rather than inline `localStorage.setItem` calls, and inspect target PNG dimensions whenever adjusting Arcade Physics body sizes/offsets.
+
+**Build/Test Status:** `npm.cmd run build` → **PASS** (`tsc --noEmit && vite build`, 56 modules transformed, built in 8.35s).
+
+### 2026-12-12 — Blender 5.3 3D-to-2.5D Pipeline, Native 1:1 Sprites & Fluid Movement Overhaul
+
+**Type:** `Visual Overhaul` / `Blender Pipeline` / `Movement` / `Polish`
+
+**Files Created / Modified:**
+- `scripts/blender-render-tiles.py`, `scripts/blender-render-props.py`, `assets_source/ashen_realm_props.blend`
+- `public/assets/pixel/{tile_floor_*,tile_wall,prop_pillar,prop_brazier,prop_crystal,prop_sarcophagus}.png`
+- `scripts/process-hd2d-sprites.py` (regenerated 13 HD-2D sprites at 2× native 1:1 scale)
+- `src/game/index.ts`, `src/game/scenes/BootScene.ts`, `src/data/enemies.json`, `src/game/scenes/GameScene.ts`, `DEV_LOG.md`
+
+**Summary:**
+1. **Blender 5.3 Cycles 3D-to-2.5D Assets:** Rendered 4 seamless 128×128 stone floor tiles, 1 raised 2.5D wall block (`tile_wall`), and 4 isometric transparent props (`prop_pillar`, `prop_brazier`, `prop_crystal`, `prop_sarcophagus`), saved editable scene to `assets_source/ashen_realm_props.blend`.
+2. **2× Native 1:1 HD-2D Sprites & Crisp Rendering:** Re-processed heroes/NPCs (`72×96`), Skeletons (`64×84`), Elites (`84×104`), Boss (`136×160`), and world objects at `1.0` scale; enabled `pixelArt: false, antialias: true` in `index.ts`.
+3. **2.5D Depth & Ground Shadows:** Added elliptical ground shadows under player, enemies, NPCs, shrines, bonfires, portals, and props; 2.5D cast drop-shadows beneath walls; and biome prop dressing across Hub + Stages 1–4.
+4. **Fluid Living Movement:** Added directional accel/decel curves, sprite-origin stride hop + shadow shrinking, velocity lean, subtle idle breathing, footstep dust puffs, and dash afterimages in `GameScene.ts`.
+
+**Build/Test Status:** `npm.cmd run build` → **PASS** (`tsc --noEmit && vite build`, 56 modules, 12.12s) + Browser QA verified (50/50 assets, 0 console errors).
+
+### 2026-12-12 — Phase 5: Skill-Driven Game Feel, Spawn Safety, Soft Radial Torchlight & Blender Polish
+
+**Type:** `Game Feel` / `Level Pacing` / `Visual Polish` / `Blender Pipeline`
+
+**Files Created / Modified:**
+- `scripts/blender-render-props.py`, `scripts/blender-render-tiles.py`, `assets_source/ashen_realm_props.blend`
+- `public/assets/pixel/{prop_crystal,prop_brazier,tile_floor_*}.png`
+- `src/game/scenes/GameScene.ts`
+- `src/ui/panels/PanelPause.tsx`
+- `src/ui/HUD.tsx`, `src/ui/index.css`
+- `DEV_LOG.md`
+
+**Summary:**
+1. **Level Pacing & Spawn Safety (`level-design`):** Added 420px minimum enemy spawn exclusion around `(300, 300)`, 1.5s stage entrance grace invulnerability (`invuln = 90`), and a 520px enemy aggro leash in `GameScene.ts` to eliminate entrance spawn-camping.
+2. **Trauma-Based Juice & Accessibility (`game-feel` + `schell-game-design`):** Implemented `triggerFeedback('small' | 'medium' | 'large')` with sinusoidal decaying trauma camera offsets, overlapping-safe hit-stop, large-hit micro-zoom, `+2%`/stack Combo Crit Bonus (up to `+20%`), `X COMBO` HUD badge, Shield Bash `STUNNED!` (`0.6s`) & Frost Nova Relic `STUNNED!` callouts, and persistent **Reduce Screen Shake** accessibility toggle in `PanelPause.tsx`.
+3. **Soft Radial Lighting & Blender Polish (`painted-25d-world`):** Replaced hard circle glows with radial gradient `soft_glow` (`ADD`), added biome ambient particles (`ambientEmitter`), fixed `prop_crystal.png` continuous spires & `prop_brazier.png` 3-lick flames, and added 3-tone seamless flagstone shading (`0.88×/1.0×/1.12×`).
+4. **HUD Readability (`game-ui-ux`):** Increased `.bar-wrap` to `15px` with `line-height: 1` for `.bar-val` and styled `.combo-badge`.
+
+**Root Cause / Prevention Rules Added:**
+- Decay trauma shake via real `sec` before hit-stop early returns and avoid mixing `cameras.main.shake()` with `setFollowOffset()` so hit-stop never freezes camera shake off-center.
+- Enforce entrance spawn radius + aggro leash in procedural arenas so level pacing begins with a safe breathing beat.
+
+**Build/Test Status:** Pending `npm.cmd run build` & Phase 5 Live Browser QA verification.
