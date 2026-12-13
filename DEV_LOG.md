@@ -451,3 +451,21 @@ Established the data-driven foundation for ASHEN REALM. Created four JSON data f
 - Always sum gear attribute bonuses (`str`/`dex`/`int`/`vit`) before `attributeBonuses()` in `computeStats()` and validate requirements against stats excluding the replaced slot.
 
 **Build/Test Status:** `npm.cmd run build` PASS (`tsc --noEmit && vite build`, 56 modules) · `npm.cmd test` PASS (13/13 checks + `validate-data.mjs` OK) · Browser QA verified `0` console errors, `50/50` assets, Inventory requirements + tooltip, Character Sheet stat grid, and HUD slot `[1]` unarmed/melee switching.
+
+### 2026-12-13 — Cross-Weapon Held Character Sprites (All 3 Classes × 3 Weapon Types)
+
+**Type:** `Visuals` / `Sprites` / `Animation`
+
+**Files Created / Modified:**
+- `scripts/process-hd2d-sheets.py`
+- `scripts/build-cross-weapon-sheets.py`
+- `public/assets/pixel/{player_vanguard_magic,player_vanguard_bow,player_arcanist_melee,player_arcanist_bow,player_ranger_melee,player_ranger_magic}_sheet.png`
+- `src/game/scenes/BootScene.ts`
+- `src/game/scenes/GameScene.ts`
+- `DEV_LOG.md`
+
+**Summary:**
+1. **6 New 4-Frame Cross-Weapon Sprite Sheets (`288x96`):** Added `player_vanguard_magic_sheet`, `player_vanguard_bow_sheet` (processed via `process-hd2d-sheets.py`), plus `player_arcanist_bow_sheet`, `player_ranger_magic_sheet`, `player_arcanist_melee_sheet`, and `player_ranger_melee_sheet` (generated deterministically in `scripts/build-cross-weapon-sheets.py` with HSV palette matching + clean open-air staff stripping + HD-2D broadsword compositing).
+2. **Real-Time Weapon Visual Switching (`BootScene.ts`, `GameScene.ts`):** Preloaded all 6 sheets, registered 9 player animation sets in `registerSpriteAnims()`, added `playerAnimPrefix()`, and hooked `syncStatsToPlayer()`, `spawnPlayer()`, `tryBasicAttack()`, `useSkill()`, and `update()` so equipping/unequipping a weapon immediately updates the character's in-world held weapon across idle, run, and attack animations.
+
+**Build/Test Status:** `npm.cmd run build` PASS (`tsc --noEmit && vite build`, 56 modules) · `npm.cmd test` PASS (13/13 checks + `validate-data.mjs` OK) · Browser QA verified `0` console errors, `0` failed requests, HTTP `200` on all 6 new cross-weapon sprite sheets, and Arcanist rendering + Arcane Bolt slot `[1]`.

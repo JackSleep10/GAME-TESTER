@@ -405,7 +405,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private registerSpriteAnims() {
-    const keys = ['player_vanguard', 'player_arcanist', 'player_ranger', 'enemy_grunt', 'enemy_elite', 'enemy_boss'];
+    const keys = [
+      'player_vanguard', 'player_vanguard_magic', 'player_vanguard_bow',
+      'player_arcanist', 'player_arcanist_melee', 'player_arcanist_bow',
+      'player_ranger', 'player_ranger_melee', 'player_ranger_magic',
+      'enemy_grunt', 'enemy_elite', 'enemy_boss',
+    ];
     for (const key of keys) {
       const sheet = `${key}_sheet`;
       if (!this.anims.exists(`${key}_idle`)) {
@@ -715,6 +720,24 @@ export class GameScene extends Phaser.Scene {
     return deriveStats(this.save);
   }
 
+  private playerAnimPrefix(): string {
+    const cls = this.save.classId || 'vanguard';
+    const wType = resolveWeaponType(this.save.equipped?.weapon);
+    if (cls === 'vanguard') {
+      if (wType === 'magic') return 'player_vanguard_magic';
+      if (wType === 'bow') return 'player_vanguard_bow';
+      return 'player_vanguard';
+    }
+    if (cls === 'arcanist') {
+      if (wType === 'melee') return 'player_arcanist_melee';
+      if (wType === 'bow') return 'player_arcanist_bow';
+      return 'player_arcanist';
+    }
+    if (wType === 'melee') return 'player_ranger_melee';
+    if (wType === 'magic') return 'player_ranger_magic';
+    return 'player_ranger';
+  }
+
   private syncStatsToPlayer() {
     const stats = this.pStats();
     const p = this.player as any;
@@ -741,6 +764,13 @@ export class GameScene extends Phaser.Scene {
     // Sync back to save
     this.save.health = p.health;
     this.save.mana = p.mana;
+
+    const prefix = this.playerAnimPrefix();
+    const sheetKey = `${prefix}_sheet`;
+    if (this.player?.active && this.player.texture?.key !== sheetKey && this.textures.exists(sheetKey)) {
+      this.player.setTexture(sheetKey, 0);
+      this.player.play(`${prefix}_idle`, true);
+    }
   }
 
   private spawnPlayer() {
@@ -756,8 +786,9 @@ export class GameScene extends Phaser.Scene {
 
     const sx = this.areaId === 'bonfire_hub' ? 600 : 300;
     const sy = this.areaId === 'bonfire_hub' ? 660 : 300;
-    this.player = this.add.sprite(sx, sy, 'player_' + c.id + '_sheet').setOrigin(0.5).setScale(1.0).setDepth(20 + sy * 0.01);
-    this.player.play('player_' + c.id + '_idle');
+    const prefix = this.playerAnimPrefix();
+    this.player = this.add.sprite(sx, sy, `${prefix}_sheet`).setOrigin(0.5).setScale(1.0).setDepth(20 + sy * 0.01);
+    this.player.play(`${prefix}_idle`);
 
     this.physics.add.existing(this.player);
     (this.player.body as Phaser.Physics.Arcade.Body).setCollideWorldBounds(true);
@@ -1400,7 +1431,7 @@ export class GameScene extends Phaser.Scene {
     // Player state machine: attack sprite animation + eased squash-stretch
     this.playerState = 'attack';
     this.playerStateTimer = 0.24;
-    this.player.play(`player_${this.save.classId}_attack`, true);
+    this.player.play(`${this.playerAnimPrefix()}_attack`, true);
     this.tweens.killTweensOf(this.player);
     this.player.setScale(1.16, 0.88);
     this.tweens.add({ targets: this.player, scaleX: 1.0, scaleY: 1.0, duration: 200, ease: 'Back.easeOut' });
@@ -1526,7 +1557,7 @@ export class GameScene extends Phaser.Scene {
     // Trigger player attack sprite animation + eased squash-stretch
     this.playerState = 'attack';
     this.playerStateTimer = 0.24;
-    this.player.play(`player_${this.save.classId}_attack`, true);
+    this.player.play(`${this.playerAnimPrefix()}_attack`, true);
     this.tweens.killTweensOf(this.player);
     this.player.setScale(1.16, 0.88);
     this.tweens.add({ targets: this.player, scaleX: 1.0, scaleY: 1.0, duration: 200, ease: 'Back.easeOut' });
@@ -2281,7 +2312,7 @@ export class GameScene extends Phaser.Scene {
     const movingSpeed = Math.hypot(this.playerVx, this.playerVy);
     if (this.playerStateTimer <= 0 && this.playerState !== 'dead') {
       if (movingSpeed > 15) {
-        this.player.play(`player_${this.save.classId}_run`, true);
+        this.player.play(`${this.playerAnimPrefix()}_run`, true);
         this.player.anims.timeScale = Phaser.Math.Clamp(movingSpeed / 200, 0.75, 1.4);
         this.stridePhase += sec * (movingSpeed / 22);
         const lift = Math.abs(Math.sin(this.stridePhase));
@@ -2307,7 +2338,7 @@ export class GameScene extends Phaser.Scene {
         }
         this.playerState = 'run';
       } else {
-        this.player.play(`player_${this.save.classId}_idle`, true);
+        this.player.play(`${this.playerAnimPrefix()}_idle`, true);
         this.player.anims.timeScale = 1;
         this.player.rotation += (0 - this.player.rotation) * (1 - Math.exp(-14 * sec));
         this.player.setOrigin(0.5, this.player.originY + (0.5 - this.player.originY) * (1 - Math.exp(-14 * sec)));

@@ -13,6 +13,8 @@ SHEETS = [
     (r"C:\Users\acklo\.gemini\antigravity\brain\273be41c-5db6-4488-9087-d67a8c1a5e78\ashen_skeleton_spritesheet_v3_1797154292615.jpg", "enemy_grunt_sheet.png", 64, 84),
     (r"C:\Users\acklo\.gemini\antigravity\brain\273be41c-5db6-4488-9087-d67a8c1a5e78\horned_black_knight_spritesheet_1797154197474.jpg", "enemy_elite_sheet.png", 84, 104),
     (r"C:\Users\acklo\.gemini\antigravity\brain\273be41c-5db6-4488-9087-d67a8c1a5e78\hollow_guardian_boss_spritesheet_1797154190531.jpg", "enemy_boss_sheet.png", 136, 160),
+    (r"C:\Users\acklo\.gemini\antigravity\brain\273be41c-5db6-4488-9087-d67a8c1a5e78\vanguard_knight_staff_spritesheet_1797160826603.jpg", "player_vanguard_magic_sheet.png", 72, 96),
+    (r"C:\Users\acklo\.gemini\antigravity\brain\273be41c-5db6-4488-9087-d67a8c1a5e78\vanguard_bow_spritesheet_1797160816890.jpg", "player_vanguard_bow_sheet.png", 72, 96),
 ]
 
 def chroma_key_rgba(img: Image.Image) -> Image.Image:
