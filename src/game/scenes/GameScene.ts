@@ -812,7 +812,7 @@ export class GameScene extends Phaser.Scene {
     (this.player as any).manaCostReduction = stats.manaCostReduction;
     (this.player as any).attackSpeed = stats.attackSpeed;
     (this.player as any).classId = this.save.classId;
-    (this.player as any).invuln = this.areaId === 'bonfire_hub' ? 0 : 90;
+    (this.player as any).invuln = this.areaId === 'bonfire_hub' ? 0 : 1.5;
     (this.player as any).shieldTimer = 0;
     (this.player as any).shieldAmount = 0;
 
@@ -1034,7 +1034,7 @@ export class GameScene extends Phaser.Scene {
       p.health -= dmg;
       this.save.health = Math.max(0, p.health);
       this.store.set(this.save);
-      p.invuln = 20;
+      p.invuln = 0.33;
       this.addDamageNumber(p.x, p.y - 30, Math.ceil(dmg), 0xff6b6b);
       this.triggerFeedback('medium', p.x, p.y);
       this.shakeTime = 0.3;
@@ -1332,7 +1332,7 @@ export class GameScene extends Phaser.Scene {
     this.save.health = p.health;
     this.save.mana = p.mana;
     this.store.set(this.save);
-    p.invuln = 120;
+    p.invuln = 2.0;
     this.playerVx = 0;
     this.playerVy = 0;
     this.dashTimer = 0;
@@ -1421,7 +1421,7 @@ export class GameScene extends Phaser.Scene {
     const p = this.player as any;
     if (this.attackCooldown > 0) return;
     const aspeed = p.attackSpeed || 1.0;
-    this.attackCooldown = 60 / aspeed;
+    this.attackCooldown = 1 / aspeed;
     const mx = this.pointer.worldX; const my = this.pointer.worldY;
     const dx = mx - p.x; const dy = my - p.y;
     const len = Math.hypot(dx, dy) || 1;
@@ -1551,7 +1551,7 @@ export class GameScene extends Phaser.Scene {
     const stats = this.pStats();
     const cost = skill.manaCost * (1 - stats.manaCostReduction / 100);
     if (p.mana < cost) return;
-    this.skillCooldowns[id] = skill.cooldown * 60;
+    this.skillCooldowns[id] = skill.cooldown;
     p.mana -= cost;
 
     // Trigger player attack sprite animation + eased squash-stretch
@@ -1617,7 +1617,7 @@ export class GameScene extends Phaser.Scene {
           this.addDamageNumber(hit.x, hit.y - 44, 'STUNNED!', 0xffd166);
         }
       }
-      p.shieldTimer = 300;
+      p.shieldTimer = 5.0;
       p.shieldAmount = 40 + stats.maxHealth * 0.15;
       const v2a = this.relicMod('vanguard_relic_2');
       if (v2a) p.shieldAmount *= num(v2a.shieldMultiplier, 1.5);
@@ -1667,9 +1667,9 @@ export class GameScene extends Phaser.Scene {
       }
     } else if (id === 'evade') {
       soundFX.playEvade();
-      p.invuln = 60;
+      p.invuln = 1.0;
       this.dashDir = { x: ux, y: uy };
-      this.dashTimer = 12;
+      this.dashTimer = 0.2;
       const trail = this.add.circle(p.x, p.y, 14, 0x66e0ff).setDepth(45).setAlpha(0.6).setBlendMode(Phaser.BlendModes.ADD);
       this.tweens.add({ targets: trail, alpha: 0, scale: 0, duration: 200, onComplete: () => trail.destroy() });
       const r2 = this.relicMod('ranger_relic_2');
@@ -1702,14 +1702,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateCooldowns(sec: number) {
-    if (this.attackCooldown > 0) this.attackCooldown -= sec * 60;
+    // All timers below are in seconds (dt already in seconds from update loop)
+    if (this.attackCooldown > 0) this.attackCooldown -= sec;
     for (const k of Object.keys(this.skillCooldowns)) {
-      this.skillCooldowns[k] = Math.max(0, this.skillCooldowns[k] - sec * 60);
+      this.skillCooldowns[k] = Math.max(0, this.skillCooldowns[k] - sec);
     }
     const p = this.player as any;
-    if (p.invuln > 0) p.invuln -= sec * 60;
+    if (p.invuln > 0) p.invuln -= sec;
     if (p.shieldTimer > 0) {
-      p.shieldTimer -= sec * 60;
+      p.shieldTimer -= sec;
       if (p.shieldTimer <= 0) {
         p.shieldTimer = 0;
         p.shieldAmount = 0;
@@ -1753,7 +1754,7 @@ export class GameScene extends Phaser.Scene {
       e.shadow?.setPosition(e.x, e.y + e.sprite.height * 0.42);
 
       // Tick cooldown
-      if (e.attackTimer > 0) e.attackTimer -= sec * 60;
+      if (e.attackTimer > 0) e.attackTimer -= sec;
 
       if (e.bleedTimer > 0 && e.bleedStacks > 0) {
         e.bleedTimer -= sec;
@@ -1887,7 +1888,7 @@ export class GameScene extends Phaser.Scene {
             const flash = this.add.circle(p.x, p.y, 16, 0xff0000).setDepth(42).setAlpha(0.4);
             this.tweens.add({ targets: flash, alpha: 0, scale: 0, duration: 200, onComplete: () => flash.destroy() });
           }
-          e.attackTimer = 90;
+          e.attackTimer = 1.5;
           e.aiState = 'chase';
         }
       } else {
@@ -2247,7 +2248,7 @@ export class GameScene extends Phaser.Scene {
     if (this.dashTimer > 0) {
       vx = this.dashDir.x;
       vy = this.dashDir.y;
-      this.dashTimer -= sec * 60;
+      this.dashTimer -= sec;
       if (this.dashTimer <= 0) this.dashTimer = 0;
       const dashSpeed = 420;
       this.playerVx = vx * dashSpeed;

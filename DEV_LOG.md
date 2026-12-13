@@ -401,6 +401,32 @@ Established the data-driven foundation for ASHEN REALM. Created four JSON data f
 
 **Build/Test Status:** `npm run build` PASS (`tsc --noEmit && vite build`, phaser chunk split confirmed) · `npm test` PASS (7/7 save tests + data validation) · favicon serves 200 on preview server. Browser QA: boot/class-select/enter-game re-verified working; full combat loop still pending manual pass.
 
+### 2026-12-13 — Phase C Step 1: Frame-timers → Seconds (M2) with Test Guard
+
+**Type:** `Bugfix` / `Refactor`
+
+**Files Created / Modified:**
+- `src/game/scenes/GameScene.ts` (converted all frame-timers to seconds)
+- `scripts/test-save.mjs` (added regression guard)
+- `DEV_LOG.md` (this entry)
+
+**Summary:**
+1. **Converted all frame-based timers to seconds** — eliminates the frames-vs-seconds unit mix that caused the historical double-decrement bug:
+   - `attackCooldown`: `60 / aspeed` frames → `1 / aspeed` seconds
+   - `skillCooldowns[id]`: `skill.cooldown * 60` frames → `skill.cooldown` seconds
+   - `p.invuln`: 20/60/90/120 frames → 0.33 / 1.0 / 1.5 / 2.0 seconds (hit / evade / stage-entrance / respawn)
+   - `p.shieldTimer`: 300 frames → 5.0 seconds
+   - `this.dashTimer`: 12 frames → 0.2 seconds
+   - Enemy `e.attackTimer`: 90 frames → 1.5 seconds
+   - All `sec * 60` decrements → `sec` (update loop already passes seconds)
+2. **Test guard added** to `scripts/test-save.mjs` — scans `GameScene.ts` for any remaining `sec * 60` and fails the test if found, preventing regression of the unit-mix bug.
+
+**Root Cause / Prevention Rules Added:**
+- One timer = one unit. All gameplay timers now use seconds; `update(_time, delta)` converts delta to `sec` once at the top, and every decrement uses `sec` directly — no `* 60` anywhere.
+- Guard test catches any future reintroduction of frame math automatically on every `npm test`.
+
+**Build/Test Status:** `npm test` PASS (14/14 incl. new guard) · `npm run build` PASS · `npm run validate` PASS.
+
 ### 2026-12-13 — HD-2D 4-Frame Animated Sprite Sheets & Combat Motion Overhaul
 
 **Type:** `Animation Overhaul` / `Sprites` / `Game Feel` / `VFX`

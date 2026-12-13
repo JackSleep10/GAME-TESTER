@@ -59,6 +59,13 @@ const check = (name, cond) => {
   if (!cond) failures++;
 };
 
+// Guard: no frame-based timer math (sec * 60) should remain in GameScene.ts.
+// All timers must use seconds to prevent double-decrement / unit-mix bugs.
+import { readFileSync } from 'node:fs';
+const gameSceneSrc = readFileSync(join(root, 'src/game/scenes/GameScene.ts'), 'utf8');
+const frameTimerViolations = gameSceneSrc.match(/sec \* 60/g) ?? [];
+check('no frame-timer math (sec * 60) in GameScene.ts', frameTimerViolations.length === 0);
+
 // 1) Fresh save → load round-trips
 resetSave();
 const c = newCharacter('ranger');
