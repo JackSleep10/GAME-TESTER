@@ -3,7 +3,6 @@ import { SaveData } from '../../game/save';
 import { Store } from '../../game/store';
 import { CLASSES } from '../../game/classes';
 import { RARITY_COLORS } from '../../game/items';
-import { computePlayerStats } from '../../game/stats';
 import type { ClassId } from '../../game/types';
 
 export function PanelCharacter({

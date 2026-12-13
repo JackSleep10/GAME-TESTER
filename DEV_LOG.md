@@ -375,3 +375,28 @@ Established the data-driven foundation for ASHEN REALM. Created four JSON data f
 - Never `store.set()` per frame; throttle to 5–10 Hz for HUD vitals.
 
 **Build/Test Status:** `npm run build` PASS · `node scripts/validate-data.mjs` PASS (3 classes/8 skills/3 enemies/9 relics) · `node scripts/test-save.mjs` PASS (7/7). Browser QA not run yet for these changes.
+
+### 2026-12-13 — Phase A Hardening: Respawn Fix, Dead-Code Removal, Favicon, Phaser Chunk Split
+
+**Type:** `Bugfix` / `Chore` / `Performance`
+
+**Files Created / Modified:**
+- `src/game/scenes/GameScene.ts` (respawn point now matches banner text)
+- `src/game/stats.ts` (removed dead `computePlayerStats` / `itemStatBonuses` / `DEFAULT_BASE`)
+- `src/ui/App.tsx`, `src/ui/panels/PanelCharacter.tsx` (removed unused `computePlayerStats` imports)
+- `src/game/save.ts` (`applySaveDefaults`: removed self-overriding `unlockedAreas`/`currentArea` defaults)
+- `index.html` (favicon `portrait_vanguard.png`, meta description, theme-color)
+- `vite.config.ts` (`manualChunks: { phaser: ['phaser'] }`)
+
+**Summary:**
+1. **H1 Respawn banner/behavior mismatch fixed:** `playerDeath()` teleported everyone to `(300,300)` while the banner claimed "Respawning at the bonfire" for `bonfire_hub`/`fallen_sanctum`. Respawn point is now area-aware — `fallen_sanctum` → sanctum bonfire `(220,240)`, `bonfire_hub` → hub spawn `(600,660)`, other stages → `(300,300)` stage entrance — matching the existing banner text. Enemy push-back radius is now centered on the actual respawn point instead of hardcoded `(300,300)`.
+2. **Dead code removed:** `computePlayerStats` and `itemStatBonuses` were exported but never called (only unused imports remained in `App.tsx` / `PanelCharacter.tsx`); `DEFAULT_BASE` was only used by them. Removed all three plus the stale imports. `deriveStats(save)` in `save.ts` remains the single source of truth for live stats.
+3. **Save default cleanup:** `applySaveDefaults` set `unlockedAreas`/`currentArea` twice with conflicting values (`ashen_outskirts` then overridden to `bonfire_hub`). Now a single `Array.isArray` check + one consistent default (`['bonfire_hub', 'ashen_outskirts']` / `bonfire_hub`).
+4. **index.html:** added favicon (`/assets/pixel/portrait_vanguard.png`), `<meta name="description">`, and `theme-color` — no more `/favicon.ico` 404.
+5. **Bundle split:** `manualChunks: { phaser: ['phaser'] }` — app code now ships as a 268 kB chunk (gzip 81 kB) with Phaser (1.46 MB, gzip 335 kB) as a separate long-lived cacheable chunk.
+
+**Root Cause / Prevention Rules Added:**
+- When UI copy promises a destination ("respawning at the bonfire"), the code path must honor it — keep banner text and teleport target derived from the same `areaId` check.
+- Interactive QA note: the bundled browser daemon intermittently crashes tabs to `about:blank` during Phaser sessions (reproduced twice). DOM-dispatched synthetic `MouseEvent`/`KeyboardEvent` on the canvas *does* drive Phaser (Phaser 3 does not require `isTrusted` events), which got further than CDP `Input.*`, but deep gameplay (combat/death) remains unverified in this environment — verify manually via `npm run preview`.
+
+**Build/Test Status:** `npm run build` PASS (`tsc --noEmit && vite build`, phaser chunk split confirmed) · `npm test` PASS (7/7 save tests + data validation) · favicon serves 200 on preview server. Browser QA: boot/class-select/enter-game re-verified working; full combat loop still pending manual pass.

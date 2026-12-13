@@ -68,8 +68,7 @@ function applySaveDefaults(data: any): SaveData {
   if (!d.inventory) d.inventory = [];
   if (!d.allocatedPassives) d.allocatedPassives = [];
   if (!Array.isArray(d.relics)) d.relics = [];
-  if (!d.unlockedAreas) d.unlockedAreas = ['ashen_outskirts'];
-  if (!d.currentArea) d.currentArea = 'ashen_outskirts';
+  if (!Array.isArray(d.unlockedAreas)) d.unlockedAreas = ['bonfire_hub', 'ashen_outskirts'];
   if (!d.unlockedAreas.includes('bonfire_hub')) d.unlockedAreas.unshift('bonfire_hub');
   if (!d.unlockedAreas.includes('ashen_outskirts')) d.unlockedAreas.push('ashen_outskirts');
   if (!d.currentArea) d.currentArea = 'bonfire_hub';

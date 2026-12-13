@@ -1263,13 +1263,17 @@ export class GameScene extends Phaser.Scene {
     this.playerVy = 0;
     this.dashTimer = 0;
     this.respawnFreezeTimer = 0.8;
-    p.x = 300;
-    p.y = 300;
-    this.player.setPosition(300, 300);
+    // Respawn at the spot the player expects: the bonfire in hub/sanctum, stage entrance elsewhere
+    const respawnPoint = this.areaId === 'fallen_sanctum' ? { x: 220, y: 240 }
+      : this.areaId === 'bonfire_hub' ? { x: 600, y: 660 }
+      : { x: 300, y: 300 };
+    p.x = respawnPoint.x;
+    p.y = respawnPoint.y;
+    this.player.setPosition(respawnPoint.x, respawnPoint.y);
 
-    // Push enemies away from spawn point (300, 300) to prevent spawn-camping
-    const spawnX = 300;
-    const spawnY = 300;
+    // Push enemies away from the respawn point to prevent spawn-camping
+    const spawnX = respawnPoint.x;
+    const spawnY = respawnPoint.y;
     const pushRadius = 380;
     const pushDistance = 440;
     for (const e of this.enemies) {

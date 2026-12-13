@@ -1,5 +1,4 @@
-import { PlayerStats, StatId, CharacterClass } from './types';
-import { getClass } from './classes';
+import { PlayerStats, StatId } from './types';
 
 const STAT_ORDER: StatId[] = [
   'str', 'dex', 'int', 'vit', 'maxHealth', 'maxMana', 'damage', 'attackSpeed',
@@ -41,37 +40,6 @@ export function computeStats(base: PlayerStats, bonuses: Record<string, number> 
   return out;
 }
 
-export function itemStatBonuses(item: Record<string, number> | undefined): Record<string, number> {
-  if (!item) return {};
-  const b: Record<string, number> = {};
-  // sum affix values
-  const affixes: { stat: string; value: number }[] = (item as any).affixes ?? [];
-  for (const a of affixes) {
-    b[a.stat] = (b[a.stat] || 0) + a.value;
-  }
-  if (item.baseDamage) b['damage'] = (b['damage'] || 0) + item.baseDamage;
-  if (item.baseArmor) b['armor'] = (b['armor'] || 0) + item.baseArmor;
-  return b;
-}
-
-export function computePlayerStats(
-  charClass: CharacterClass | null,
-  equipped: Record<string, any> | undefined,
-  customBaseStats?: PlayerStats,
-): PlayerStats {
-  const base = customBaseStats ?? (charClass ? charClass.stats : DEFAULT_BASE);
-  let bonuses: Record<string, number> = {};
-  if (equipped) {
-    for (const slot of Object.keys(equipped)) {
-      const item = equipped[slot];
-      if (!item) continue;
-      const b = itemStatBonuses(item);
-      for (const k of Object.keys(b)) bonuses[k] = (bonuses[k] || 0) + b[k];
-    }
-  }
-  return computeStats(base, bonuses);
-}
-
 // XP curve: reasonable exponential
 export function xpForLevel(level: number): number {
   // XP needed to go from level-1 to level
@@ -91,9 +59,4 @@ export function levelFromXp(xp: number): number {
   return level;
 }
 
-const DEFAULT_BASE: PlayerStats = {
-  str: 10, dex: 10, int: 10, vit: 10,
-  maxHealth: 100, maxMana: 50, damage: 8, attackSpeed: 1.0,
-  critChance: 5, critMultiplier: 150, armor: 2, elementalDamage: 0,
-  manaCostReduction: 0, dodgeChance: 0, moveSpeed: 220, xpGain: 0, goldGain: 0,
-};
+

@@ -6,7 +6,6 @@ import { SaveData, loadSave, newCharacter, saveGame, resetSave, deriveStats } fr
 import { CLASSES } from '../game/classes';
 import type { ClassId } from '../game/types';
 import { gameEvents, Panel } from '../game/events';
-import { computePlayerStats } from '../game/stats';
 import { PanelInventory } from './panels/PanelInventory';
 import { PanelCharacter } from './panels/PanelCharacter';
 import { PanelSkillTree } from './panels/PanelSkillTree';
