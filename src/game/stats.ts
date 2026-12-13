@@ -19,7 +19,14 @@ function attributeBonuses(stats: PlayerStats): Partial<Record<StatId, number>> {
 }
 
 export function computeStats(base: PlayerStats, bonuses: Record<string, number> = {}): PlayerStats {
-  const attr = attributeBonuses(base);
+  const effectiveCore: PlayerStats = {
+    ...base,
+    str: base.str + (bonuses.str || 0),
+    dex: base.dex + (bonuses.dex || 0),
+    int: base.int + (bonuses.int || 0),
+    vit: base.vit + (bonuses.vit || 0),
+  };
+  const attr = attributeBonuses(effectiveCore);
   const out: PlayerStats = { ...base };
   for (const s of STAT_ORDER) {
     let val = base[s]; // Start with base value

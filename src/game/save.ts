@@ -1,4 +1,4 @@
-import { PlayerStats, SaveData, ClassId, Rarity } from './types';
+import { PlayerStats, SaveData, ClassId, Rarity, CoreAttribute } from './types';
 import { getClass, CLASSES } from './classes';
 import { computeStats, levelFromXp, totalXpToReach } from './stats';
 import { ITEM_TEMPLATES, findTemplate, rollAffixes } from './items';
@@ -15,6 +15,7 @@ export const DEFAULT_SAVE: SaveData = {
   level: 1,
   xp: 0,
   skillPoints: 0,
+  statPoints: 0,
   stats: { ...CLASSES.vanguard.stats },
   equipped: { weapon: null, helmet: null, chest: null, gloves: null, boots: null, ring: null, amulet: null },
   inventory: [],
@@ -41,6 +42,7 @@ export function newCharacter(classId: ClassId): SaveData {
     level: 1,
     xp: 0,
     skillPoints: 0,
+    statPoints: 0,
     stats: baseStats,
     equipped: { weapon: { ...c.startingWeapon, instanceId: 'inst_weapon_start' }, helmet: null, chest: null, gloves: null, boots: null, ring: null, amulet: null },
     inventory: [],
@@ -64,6 +66,7 @@ function applySaveDefaults(data: any): SaveData {
   if (d.manaPotions === undefined) d.manaPotions = DEFAULT_SAVE.manaPotions;
   if (d.health === undefined) d.health = DEFAULT_SAVE.health;
   if (d.mana === undefined) d.mana = DEFAULT_SAVE.mana;
+  if (typeof d.statPoints !== 'number') d.statPoints = 0;
   if (!d.equipped) d.equipped = { weapon: null, helmet: null, chest: null, gloves: null, boots: null, ring: null, amulet: null };
   if (!d.inventory) d.inventory = [];
   if (!d.allocatedPassives) d.allocatedPassives = [];
@@ -150,10 +153,25 @@ export function addXp(save: SaveData, amount: number): SaveData {
     s.maxMana += 5 * skillPointsGained;
     s.damage += 2 * skillPointsGained;
     next.stats = s;
+    next.statPoints = (next.statPoints || 0) + 2 * skillPointsGained;
     const derived = deriveStats(next);
     next.health = derived.maxHealth;
     next.mana = derived.maxMana;
   }
+  return next;
+}
+
+export function allocateStatPoint(save: SaveData, stat: CoreAttribute): SaveData {
+  if ((save.statPoints || 0) <= 0) return save;
+  const s = { ...save.stats, [stat]: (save.stats[stat] || 0) + 1 };
+  const next: SaveData = {
+    ...save,
+    statPoints: save.statPoints - 1,
+    stats: s,
+  };
+  const derived = deriveStats(next);
+  next.health = Math.min(derived.maxHealth, next.health);
+  next.mana = Math.min(derived.maxMana, next.mana);
   return next;
 }
 

@@ -35,7 +35,9 @@
       "rarity": "common",
       "baseDamage": 6,
       "affixes": [],
-      "color": "#8a8a8a"
+      "color": "#8a8a8a",
+      "weaponType": "melee",
+      "requirements": { "str": 14 }
     }
   },
   "arcanist": {
@@ -74,7 +76,9 @@
       "rarity": "common",
       "baseDamage": 4,
       "affixes": [],
-      "color": "#a67c52"
+      "color": "#a67c52",
+      "weaponType": "magic",
+      "requirements": { "int": 14 }
     }
   },
   "ranger": {
@@ -113,7 +117,9 @@
       "rarity": "common",
       "baseDamage": 5,
       "affixes": [],
-      "color": "#5d4037"
+      "color": "#5d4037",
+      "weaponType": "bow",
+      "requirements": { "dex": 14 }
     }
   }
 }

@@ -1,4 +1,4 @@
-import { ItemDefinition, ItemAffix, Rarity, ItemSlot, StatId } from './types';
+import { ItemDefinition, ItemAffix, Rarity, ItemSlot, StatId, WeaponType, CoreAttribute, PlayerStats } from './types';
 
 // ---------- Affix pool ----------
 export const AFFIXES: ItemAffix[] = [
@@ -19,6 +19,12 @@ export const AFFIXES: ItemAffix[] = [
   { id: 'aff_mana_cost_minor', name: 'of Efficiency', stat: 'manaCostReduction', min: 10, max: 20, rarity: ['rare', 'epic', 'legendary'], slots: ['amulet', 'ring'] },
   { id: 'aff_elem_minor', name: 'of the Storm', stat: 'elementalDamage', min: 4, max: 8, rarity: ['magic', 'rare', 'epic', 'legendary'], slots: ['weapon', 'amulet', 'ring'] },
 
+  // Core attributes (enable cross-class weapon builds)
+  { id: 'aff_str_minor', name: 'of the Titan', stat: 'str', min: 2, max: 4, rarity: ['magic', 'rare', 'epic', 'legendary'], slots: ['helmet', 'chest', 'gloves', 'boots', 'ring', 'amulet'] },
+  { id: 'aff_dex_minor', name: 'of the Lynx', stat: 'dex', min: 2, max: 4, rarity: ['magic', 'rare', 'epic', 'legendary'], slots: ['helmet', 'chest', 'gloves', 'boots', 'ring', 'amulet'] },
+  { id: 'aff_int_minor', name: 'of the Sage', stat: 'int', min: 2, max: 4, rarity: ['magic', 'rare', 'epic', 'legendary'], slots: ['helmet', 'chest', 'gloves', 'boots', 'ring', 'amulet'] },
+  { id: 'aff_vit_minor', name: 'of the Oak', stat: 'vit', min: 2, max: 4, rarity: ['magic', 'rare', 'epic', 'legendary'], slots: ['helmet', 'chest', 'gloves', 'boots', 'ring', 'amulet'] },
+
   // Utility
   { id: 'aff_move_minor', name: 'of Speed', stat: 'moveSpeed', min: 15, max: 30, rarity: ['rare', 'epic', 'legendary'], slots: ['boots'] },
   { id: 'aff_gold_minor', name: 'of Prosperity', stat: 'goldGain', min: 10, max: 20, rarity: ['magic', 'rare', 'epic', 'legendary'], slots: ['amulet', 'ring'] },
@@ -29,28 +35,28 @@ export const AFFIXES: ItemAffix[] = [
 export const ITEM_TEMPLATES: ItemDefinition[] = [
   // Weapons
   {
-    id: 'iron_cleaver', name: 'Iron Cleaver', slot: 'weapon', rarity: 'common', baseDamage: 6, affixes: [], color: '#8a8a8a',
+    id: 'iron_cleaver', name: 'Iron Cleaver', slot: 'weapon', rarity: 'common', baseDamage: 6, affixes: [], color: '#8a8a8a', weaponType: 'melee', requirements: { str: 14 },
   },
   {
-    id: 'oak_wand', name: 'Oak Wand', slot: 'weapon', rarity: 'common', baseDamage: 4, affixes: [], color: '#a67c52',
+    id: 'oak_wand', name: 'Oak Wand', slot: 'weapon', rarity: 'common', baseDamage: 4, affixes: [], color: '#a67c52', weaponType: 'magic', requirements: { int: 14 },
   },
   {
-    id: 'hunter_bow', name: 'Hunter Bow', slot: 'weapon', rarity: 'common', baseDamage: 5, affixes: [], color: '#5d4037',
+    id: 'hunter_bow', name: 'Hunter Bow', slot: 'weapon', rarity: 'common', baseDamage: 5, affixes: [], color: '#5d4037', weaponType: 'bow', requirements: { dex: 14 },
   },
   {
-    id: 'ashen_blade', name: 'Ashen Blade', slot: 'weapon', rarity: 'magic', baseDamage: 10, affixes: [], color: '#b8b8b8',
+    id: 'ashen_blade', name: 'Ashen Blade', slot: 'weapon', rarity: 'magic', baseDamage: 10, affixes: [], color: '#b8b8b8', weaponType: 'melee', requirements: { str: 16 },
   },
   {
-    id: 'void_staff', name: 'Void Staff', slot: 'weapon', rarity: 'rare', baseDamage: 14, affixes: [], color: '#7aa3e8',
+    id: 'void_staff', name: 'Void Staff', slot: 'weapon', rarity: 'rare', baseDamage: 14, affixes: [], color: '#7aa3e8', weaponType: 'magic', requirements: { int: 18 },
   },
   {
-    id: 'storm_bow', name: 'Storm Bow', slot: 'weapon', rarity: 'rare', baseDamage: 13, affixes: [], color: '#a3d977',
+    id: 'storm_bow', name: 'Storm Bow', slot: 'weapon', rarity: 'rare', baseDamage: 13, affixes: [], color: '#a3d977', weaponType: 'bow', requirements: { dex: 18 },
   },
   {
-    id: 'ember_reaver', name: 'Ember Reaver', slot: 'weapon', rarity: 'epic', baseDamage: 22, affixes: [], color: '#d47d2a',
+    id: 'ember_reaver', name: 'Ember Reaver', slot: 'weapon', rarity: 'epic', baseDamage: 22, affixes: [], color: '#d47d2a', weaponType: 'melee', requirements: { str: 20 },
   },
   {
-    id: 'soul_river', name: 'Soul River', slot: 'weapon', rarity: 'legendary', baseDamage: 35, affixes: [], color: '#c36aff', signature: 'voidheart',
+    id: 'soul_river', name: 'Soul River', slot: 'weapon', rarity: 'legendary', baseDamage: 35, affixes: [], color: '#c36aff', signature: 'voidheart', weaponType: 'melee', requirements: { str: 22, int: 14 },
   },
 
   // Helmets
@@ -146,4 +152,25 @@ export function rarityRoll(): Rarity {
   if (r < 0.95) return 'rare';
   if (r < 0.99) return 'epic';
   return 'legendary';
+}
+
+export function resolveWeaponType(item: ItemDefinition | null | undefined): WeaponType | 'unarmed' {
+  if (!item || item.slot !== 'weapon') return 'unarmed';
+  return item.weaponType ?? findTemplate(item.id)?.weaponType ?? 'melee';
+}
+
+export function getItemRequirements(item: ItemDefinition | null | undefined): Partial<Record<CoreAttribute, number>> {
+  if (!item) return {};
+  return item.requirements ?? findTemplate(item.id)?.requirements ?? {};
+}
+
+export function canEquipItem(item: ItemDefinition, stats: PlayerStats): { ok: boolean; missing: string[] } {
+  const reqs = getItemRequirements(item);
+  const missing: string[] = [];
+  for (const [attr, req] of Object.entries(reqs) as [CoreAttribute, number][]) {
+    if (typeof req === 'number' && (stats[attr] ?? 0) < req) {
+      missing.push(`${attr.toUpperCase()} ${req} (have ${Math.floor(stats[attr] ?? 0)})`);
+    }
+  }
+  return { ok: missing.length === 0, missing };
 }

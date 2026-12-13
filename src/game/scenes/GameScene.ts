@@ -7,6 +7,7 @@ import { COLORS, SCREEN_W, SCREEN_H, TILE } from '../constants';
 import { GAME_DATA } from '../dataLoader';
 import type { ClassId, CharacterClass, ItemSlot, SkillId } from '../types';
 import { soundFX } from '../audio';
+import { resolveWeaponType } from '../items';
 
 const PLAYER_SPEED = 220;
 const ATTACK_RANGE = 70;
@@ -72,6 +73,7 @@ interface EnemyData {
   specialTimer: number;
   specialCooldown: number;
   specialTarget?: { x: number; y: number };
+  animPhase?: number;
 }
 
 interface Projectile {
@@ -258,6 +260,7 @@ export class GameScene extends Phaser.Scene {
 
     this.reduceShake = (() => { try { return localStorage.getItem('ashen_reduce_shake') === '1'; } catch { return false; } })();
 
+    this.registerSpriteAnims();
     this.buildMap();
     this.spawnPlayer();
     this.spawnEnemies();
@@ -373,7 +376,7 @@ export class GameScene extends Phaser.Scene {
     this.ashBurnTimer = 8.0;
     this.addDamageNumber((this.player as any).x, (this.player as any).y - 45, 'ASH IGNITE! 2x DMG', 0xff6b2b, true);
     gameEvents.emit('combat-log', { text: 'ASH IGNITE! 2x DMG for 8s (HP drains, +35% dmg taken)', type: 'combat' });
-    this.cameras.main.shake(140, 0.01);
+    this.triggerFeedback('large', (this.player as any).x, (this.player as any).y);
     soundFX.playIgnite();
     this.emitHudState();
   }
@@ -397,6 +400,37 @@ export class GameScene extends Phaser.Scene {
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 192, 192);
         tex.refresh();
+      }
+    }
+  }
+
+  private registerSpriteAnims() {
+    const keys = ['player_vanguard', 'player_arcanist', 'player_ranger', 'enemy_grunt', 'enemy_elite', 'enemy_boss'];
+    for (const key of keys) {
+      const sheet = `${key}_sheet`;
+      if (!this.anims.exists(`${key}_idle`)) {
+        this.anims.create({
+          key: `${key}_idle`,
+          frames: this.anims.generateFrameNumbers(sheet, { frames: [0] }),
+          frameRate: 2,
+          repeat: -1,
+        });
+      }
+      if (!this.anims.exists(`${key}_run`)) {
+        this.anims.create({
+          key: `${key}_run`,
+          frames: this.anims.generateFrameNumbers(sheet, { frames: [1, 0, 2, 0] }),
+          frameRate: key === 'enemy_boss' ? 7 : key === 'enemy_elite' ? 8 : 9,
+          repeat: -1,
+        });
+      }
+      if (!this.anims.exists(`${key}_attack`)) {
+        this.anims.create({
+          key: `${key}_attack`,
+          frames: this.anims.generateFrameNumbers(sheet, { frames: [3, 0] }),
+          frameRate: 12,
+          repeat: 0,
+        });
       }
     }
   }
@@ -455,11 +489,15 @@ export class GameScene extends Phaser.Scene {
       this.mapSprites.push(sh);
       const sp = this.add.sprite(ix, iy, textureKey).setScale(scale).setDepth(20 + iy * 0.01);
       if (tint !== 0xffffff) sp.setTint(tint);
+      if (kind.startsWith('npc_')) {
+        this.tweens.add({ targets: sp, scaleY: 1.035, scaleX: 0.98, yoyo: true, repeat: -1, duration: 1300 + (ix % 3) * 180, ease: 'Sine.easeInOut' });
+      }
       const txt = this.add.text(ix, iy - 46, label, { fontSize: '12px', color: '#ffd26a', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5).setDepth(21 + iy * 0.01);
       this.interactables.push({ id, kind, x: ix, y: iy, label, used: false, sprite: sp, text: txt });
       if (kind === 'bonfire') {
         const glow = this.add.image(ix, iy - 6, 'soft_glow').setTint(0xff7b1a).setScale(1.35).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD).setDepth(14);
         this.tweens.add({ targets: glow, alpha: 0.62, scale: 1.48, yoyo: true, repeat: -1, duration: 900 });
+        this.tweens.add({ targets: sp, scaleY: 1.045, scaleX: 0.97, yoyo: true, repeat: -1, duration: 520, ease: 'Sine.easeInOut' });
         this.mapSprites.push(glow);
       }
     };
@@ -511,6 +549,7 @@ export class GameScene extends Phaser.Scene {
 
     const portalSprite = this.add.sprite(this.exitZone.x + this.exitZone.w / 2, this.exitZone.y + this.exitZone.h / 2, 'portal_exit').setScale(1.0).setDepth(15);
     this.mapSprites.push(portalSprite);
+    this.tweens.add({ targets: portalSprite, scale: 1.04, yoyo: true, repeat: -1, duration: 1100, ease: 'Sine.easeInOut' });
 
     // Ground shadow under portal
     const portalShadow = this.add.ellipse(this.exitZone.x + this.exitZone.w / 2, this.exitZone.y + this.exitZone.h / 2 + 54, 92, 22, 0x000000, 0.45).setDepth(5);
@@ -717,7 +756,8 @@ export class GameScene extends Phaser.Scene {
 
     const sx = this.areaId === 'bonfire_hub' ? 600 : 300;
     const sy = this.areaId === 'bonfire_hub' ? 660 : 300;
-    this.player = this.add.sprite(sx, sy, 'player_' + c.id).setOrigin(0.5).setScale(1.0).setDepth(20 + sy * 0.01);
+    this.player = this.add.sprite(sx, sy, 'player_' + c.id + '_sheet').setOrigin(0.5).setScale(1.0).setDepth(20 + sy * 0.01);
+    this.player.play('player_' + c.id + '_idle');
 
     this.physics.add.existing(this.player);
     (this.player.body as Phaser.Physics.Arcade.Body).setCollideWorldBounds(true);
@@ -861,13 +901,14 @@ export class GameScene extends Phaser.Scene {
       const goldReward = ed.goldReward;
       const armor = ed.armor;
 
-      const sprite = this.add.sprite(x, y, ed.spriteKey).setScale(ed.scale).setDepth(20 + y * 0.01);
+      const sprite = this.add.sprite(x, y, ed.spriteKey + '_sheet').setScale(ed.scale).setDepth(20 + y * 0.01);
       this.physics.add.existing(sprite);
       (sprite.body as Phaser.Physics.Arcade.Body).setCollideWorldBounds(true);
       (sprite.body as Phaser.Physics.Arcade.Body).setBounce(0.4);
       const bodyW = isBoss ? 68 : isElite ? 42 : 32;
       const bodyH = isBoss ? 44 : 28;
       (sprite.body as Phaser.Physics.Arcade.Body).setSize(bodyW, bodyH).setOffset((sprite.width - bodyW) / 2, sprite.height - bodyH - 6);
+      sprite.play(ed.spriteKey + '_idle');
 
       const hpBar = this.add.graphics();
       hpBar.setDepth(21 + y * 0.01);
@@ -893,6 +934,7 @@ export class GameScene extends Phaser.Scene {
         aiState: 'chase', windupTimer: 0, hitstunTimer: 0, telegraph,
         bleedStacks: 0, bleedTimer: 0, slowTimer: 0, shockTimer: 0,
         specialState: 'none', specialTimer: 0, specialCooldown: 2.5,
+        animPhase: rng() * Math.PI * 2,
       });
     }
 
@@ -1017,7 +1059,8 @@ export class GameScene extends Phaser.Scene {
       color: hex,
       stroke: '#000000',
       strokeThickness: 3,
-    }).setOrigin(0.5).setDepth(120);
+    }).setOrigin(0.5).setDepth(120).setScale(isCrit ? 1.45 : 1.25);
+    this.tweens.add({ targets: sprite, scale: 1, duration: 140, ease: 'Back.easeOut' });
     this.damageNumbers.push({ x: jx, y, text: label, color, life: 1, sprite });
   }
 
@@ -1354,20 +1397,29 @@ export class GameScene extends Phaser.Scene {
     const ux = dx / len; const uy = dy / len;
     this.playerDir = { x: ux, y: uy };
 
-    // Player state machine: attack state with squash-stretch (all classes animate)
+    // Player state machine: attack sprite animation + eased squash-stretch
     this.playerState = 'attack';
-    this.playerStateTimer = 0.18;
-    this.player.setScale(1.12, 0.90);
+    this.playerStateTimer = 0.24;
+    this.player.play(`player_${this.save.classId}_attack`, true);
+    this.tweens.killTweensOf(this.player);
+    this.player.setScale(1.16, 0.88);
+    this.tweens.add({ targets: this.player, scaleX: 1.0, scaleY: 1.0, duration: 200, ease: 'Back.easeOut' });
 
-    // Class-specific basic attacks
-    if (this.save.classId === 'arcanist') {
-      const stats = this.pStats();
-      this.spawnProjectile(p.x, p.y, ux, uy, 520, p.damage * 1.0 + stats.elementalDamage * 0.5, 420, 'player', 0x7aa3e8, 'bolt');
+    // Weapon-driven basic attack
+    const weapon = this.save.equipped?.weapon;
+    const wType = resolveWeaponType(weapon);
+    const stats = this.pStats();
+
+    if (wType === 'magic') {
+      const boltColor = weapon?.id === 'void_staff' ? 0xa78bfa : 0x7aa3e8;
+      this.spawnProjectile(p.x, p.y, ux, uy, 520, p.damage * 1.0 + stats.elementalDamage * 0.5, 420, 'player', boltColor, 'bolt');
       soundFX.playFireball();
       return;
     }
-    if (this.save.classId === 'ranger') {
-      this.spawnProjectile(p.x, p.y, ux, uy, 580, p.damage * 1.0, 460, 'player', 0xa3d977, 'arrow');
+
+    if (wType === 'bow') {
+      const arrowColor = weapon?.id === 'storm_bow' ? 0x70f8ff : 0xa3d977;
+      this.spawnProjectile(p.x, p.y, ux, uy, 580, p.damage * 1.0, 460, 'player', arrowColor, 'arrow');
       // Ranger Relic 3: chance to fire a second homing arrow at lowest-HP enemy within 320px
       const r3 = this.relicMod('ranger_relic_3');
       if (r3 && Math.random() < num(r3.procChance, 20) / 100) {
@@ -1393,18 +1445,52 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // Vanguard: melee slash
-    const baseScale = 1.0;
-    this.player.setScale(baseScale * 1.1, baseScale * 0.92); // forward squash-stretch
-
     const skillData = GAME_DATA.skills.basic_attack;
     const hitboxRadius = skillData?.hitboxRadius ?? 26;
     const range = skillData?.range ?? 70;
     const damageMult = skillData?.damageMultiplier ?? 1.0;
 
-    const slash = this.add.circle(p.x + ux * 30, p.y + uy * 30, hitboxRadius, 0xffd700).setDepth(45);
+    if (wType === 'unarmed') {
+      const punch = this.add.circle(p.x + ux * 24, p.y + uy * 24, 14, 0xd8dce8, 0.55)
+        .setDepth(45).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: punch, scale: 1.4, alpha: 0, duration: 140, onComplete: () => punch.destroy() });
+      soundFX.playHit();
+      const effRange = range * 0.65;
+      const hit = this.getEnemyAt(p.x + ux * (effRange * 0.6), p.y + uy * (effRange * 0.6), hitboxRadius * 0.8 + 8);
+      if (hit) {
+        const crit = Math.random() * 100 < p.critChance + Math.min(20, this.comboCount * 2);
+        const dmg = (crit ? p.damage * (p.critMultiplier / 100) : p.damage) * damageMult * 0.55;
+        this.dealDamage(hit, dmg, 'player', crit);
+      }
+      return;
+    }
+
+    // Melee weapons (iron_cleaver, ashen_blade, ember_reaver, soul_river)
+    const isEmber = weapon?.id === 'ember_reaver';
+    const isSoul = weapon?.id === 'soul_river';
+    const outerColor = isEmber ? 0xff4d00 : isSoul ? 0x9d4edd : 0xffb703;
+    const innerColor = isEmber ? 0xffd166 : isSoul ? 0xe0aaff : 0xfff3b0;
+
+    const aimAng = Math.atan2(uy, ux);
+    const slashR = Math.max(36, range * 0.72);
+    const slash = this.add.graphics().setDepth(45).setBlendMode(Phaser.BlendModes.ADD);
+    slash.lineStyle(12, outerColor, isEmber || isSoul ? 0.45 : 0.35);
+    slash.beginPath();
+    slash.arc(p.x, p.y, slashR, aimAng - 0.85, aimAng + 0.85, false);
+    slash.strokePath();
+    slash.lineStyle(5, innerColor, 0.95);
+    slash.beginPath();
+    slash.arc(p.x, p.y, slashR + 2, aimAng - 0.75, aimAng + 0.75, false);
+    slash.strokePath();
     soundFX.playSword();
-    this.tweens.add({ targets: slash, scale: 0, alpha: 0, duration: 120, onComplete: () => slash.destroy() });
+    this.tweens.add({ targets: slash, alpha: 0, duration: 200, ease: 'Cubic.easeOut', onComplete: () => slash.destroy() });
+
+    if (isEmber && this.particles) {
+      this.particles.emitParticleAt(p.x + ux * 36, p.y + uy * 36, 6);
+    }
+    if (isSoul) {
+      this.spawnProjectile(p.x, p.y, ux, uy, 480, p.damage * 0.75 + stats.elementalDamage * 0.4, 240, 'player', 0xc36aff, 'bolt');
+    }
 
     const hit = this.getEnemyAt(p.x + ux * (range * 0.6), p.y + uy * (range * 0.6), hitboxRadius + 10);
     if (hit) {
@@ -1437,10 +1523,13 @@ export class GameScene extends Phaser.Scene {
     this.skillCooldowns[id] = skill.cooldown * 60;
     p.mana -= cost;
 
-    // Trigger player attack state
+    // Trigger player attack sprite animation + eased squash-stretch
     this.playerState = 'attack';
-    this.playerStateTimer = 0.18;
-    this.player.setScale(1.12, 0.90);
+    this.playerStateTimer = 0.24;
+    this.player.play(`player_${this.save.classId}_attack`, true);
+    this.tweens.killTweensOf(this.player);
+    this.player.setScale(1.16, 0.88);
+    this.tweens.add({ targets: this.player, scaleX: 1.0, scaleY: 1.0, duration: 200, ease: 'Back.easeOut' });
 
     const mx = this.pointer.worldX; const my = this.pointer.worldY;
     const dx = mx - p.x; const dy = my - p.y;
@@ -1625,6 +1714,9 @@ export class GameScene extends Phaser.Scene {
       const ux = dx / dist || 0; const uy = dy / dist || 0;
       e.lastAttackDir = { x: ux, y: uy };
 
+      const spriteKey = GAME_DATA.enemies[e.kind].spriteKey;
+      const baseScale = GAME_DATA.enemies[e.kind].scale;
+
       // Always update dynamic depth
       e.sprite.setDepth(20 + e.y * 0.01);
       e.shadow?.setPosition(e.x, e.y + e.sprite.height * 0.42);
@@ -1659,14 +1751,23 @@ export class GameScene extends Phaser.Scene {
         e.aiState = 'hitstun';
         e.telegraph.clear();
         if (!e.isBoss) { e.specialState = 'none'; e.specialTimer = 0; }
+        e.sprite.play(`${spriteKey}_idle`, true);
+        e.sprite.rotation = Math.sin(e.hitstunTimer * 40) * 0.12;
         if (e.hitstunTimer <= 0) {
           e.aiState = 'chase';
           e.sprite.clearTint();
+          e.sprite.rotation = 0;
+          e.sprite.setOrigin(0.5, 0.5);
+          e.sprite.setScale(baseScale);
         }
       } else if (e.specialState !== 'none') {
         // special telegraph / execution branch
         e.specialTimer -= sec;
         e.telegraph.clear();
+        // Windup: crouch coil + idle anim
+        e.sprite.play(`${spriteKey}_idle`, true);
+        e.sprite.setScale(baseScale * 0.92, baseScale * 1.08);
+
         if (e.specialState === 'charge_windup') {
           e.telegraph.lineStyle(6, 0xff6b2b, 0.75);
           const tx = e.specialTarget?.x ?? p.x;
@@ -1678,6 +1779,8 @@ export class GameScene extends Phaser.Scene {
           if (e.specialTimer <= 0) {
             e.telegraph.clear();
             e.sprite.clearTint();
+            e.sprite.play(`${spriteKey}_attack`, true);
+            e.sprite.setScale(baseScale);
             e.chargeTarget = e.specialTarget || { x: p.x, y: p.y };
             e.moveSpeed = 320;
             e.specialState = 'none';
@@ -1689,6 +1792,8 @@ export class GameScene extends Phaser.Scene {
           if (e.specialTimer <= 0) {
             e.telegraph.clear();
             e.sprite.clearTint();
+            e.sprite.play(`${spriteKey}_attack`, true);
+            e.sprite.setScale(baseScale);
             for (let i = 0; i < 5; i++) {
               const spread = (i - 2) * 0.25;
               const baseAngle = Math.atan2(p.y - e.y, p.x - e.x) + spread;
@@ -1705,11 +1810,16 @@ export class GameScene extends Phaser.Scene {
           if (e.specialTimer <= 0) {
             e.telegraph.clear();
             e.sprite.clearTint();
+            e.sprite.play(`${spriteKey}_attack`, true);
+            this.triggerFeedback('large', e.x, e.y);
             const d = Math.hypot(p.x - e.x, p.y - e.y);
             if (d < 140) this.dealDamage('player', e.attackDamage * 1.5, 'enemy');
             const boom = this.add.circle(e.x, e.y, 140, 0xff3b30).setDepth(42).setAlpha(0.35);
             this.tweens.add({ targets: boom, radius: 0, alpha: 0, duration: 250, onComplete: () => boom.destroy() });
-            this.cameras.main.shake(120, 0.008);
+            // Lunge tween
+            this.tweens.killTweensOf(e.sprite);
+            e.sprite.setScale(baseScale * 1.18, baseScale * 0.88);
+            this.tweens.add({ targets: e.sprite, scaleX: baseScale, scaleY: baseScale, duration: 220, ease: 'Back.easeOut' });
             e.specialState = 'none';
             e.specialCooldown = 4.0;
           }
@@ -1722,9 +1832,25 @@ export class GameScene extends Phaser.Scene {
         e.telegraph.lineStyle(2, 0xff3b30, 0.75);
         e.telegraph.fillCircle(e.x, e.y, e.attackRange + 14);
         e.telegraph.strokeCircle(e.x, e.y, e.attackRange + 14);
+        // Windup: crouch coil + idle anim
+        e.sprite.play(`${spriteKey}_idle`, true);
+        e.sprite.setScale(baseScale * 0.92, baseScale * 1.08);
         if (e.windupTimer <= 0) {
           e.telegraph.clear();
           e.sprite.clearTint();
+          e.sprite.play(`${spriteKey}_attack`, true);
+          this.tweens.killTweensOf(e.sprite);
+          e.sprite.setScale(baseScale * 1.18, baseScale * 0.88);
+          this.tweens.add({ targets: e.sprite, scaleX: baseScale, scaleY: baseScale, duration: 200, ease: 'Back.easeOut' });
+          // Directional crimson slash arc
+          const eAng = Math.atan2(uy, ux);
+          const eSlashR = Math.max(28, e.attackRange * 0.75);
+          const eslash = this.add.graphics().setDepth(44).setBlendMode(Phaser.BlendModes.ADD);
+          eslash.lineStyle(8, 0xff3b30, 0.75);
+          eslash.beginPath();
+          eslash.arc(e.x, e.y, eSlashR, eAng - 0.75, eAng + 0.75, false);
+          eslash.strokePath();
+          this.tweens.add({ targets: eslash, alpha: 0, duration: 180, onComplete: () => eslash.destroy() });
           if (dist < e.attackRange + 28) {
             this.dealDamage('player', e.attackDamage, 'enemy');
             const flash = this.add.circle(p.x, p.y, 16, 0xff0000).setDepth(42).setAlpha(0.4);
@@ -1737,6 +1863,7 @@ export class GameScene extends Phaser.Scene {
         // chase branch
         const er = e.isBoss ? 20 : 14;
         const aggro = e.isBoss || e.health < e.maxHealth || !!e.chargeTarget || dist < 520;
+        let moved = false;
         if (aggro) {
           if (e.chargeTarget) {
             const tx = e.chargeTarget.x; const ty = e.chargeTarget.y;
@@ -1746,6 +1873,7 @@ export class GameScene extends Phaser.Scene {
               const cu = cdx / cdist; const cuy = cdy / cdist;
               this.moveEntityWithWallSlide(e, cu * e.moveSpeed * sec, cuy * e.moveSpeed * sec, er);
               (e.sprite as Phaser.GameObjects.Sprite).setPosition(e.x, e.y).setFlipX(cu < 0);
+              moved = true;
             } else {
               e.chargeTarget = null;
               e.moveSpeed = e.baseMoveSpeed;
@@ -1754,6 +1882,7 @@ export class GameScene extends Phaser.Scene {
           } else if (dist > e.attackRange + 10) {
             this.moveEntityWithWallSlide(e, ux * e.moveSpeed * sec, uy * e.moveSpeed * sec, er);
             (e.sprite as Phaser.GameObjects.Sprite).setPosition(e.x, e.y).setFlipX(ux < 0);
+            moved = true;
           }
 
           // Trigger specials when ready
@@ -1777,6 +1906,23 @@ export class GameScene extends Phaser.Scene {
             e.windupTimer = e.isBoss ? 0.5 : e.isElite ? 0.42 : 0.36;
             e.sprite.setTint(0xffaa77);
           }
+        }
+        // Drive locomotion/idle animations without cutting off an active _attack
+        const playingAttack = e.sprite.anims?.isPlaying && e.sprite.anims?.currentAnim?.key === `${spriteKey}_attack`;
+        if (moved && !playingAttack) {
+          e.sprite.play(`${spriteKey}_run`, true);
+          e.animPhase = (e.animPhase ?? 0) + sec * (e.moveSpeed / 16);
+          const lift = Math.abs(Math.sin(e.animPhase));
+          e.sprite.setOrigin(0.5, 0.5 + lift * 0.07);
+          e.shadow?.setScale(1 - lift * 0.14, 1 - lift * 0.1);
+          e.sprite.setScale(baseScale);
+        } else if (!moved && !playingAttack) {
+          e.sprite.play(`${spriteKey}_idle`, true);
+          e.sprite.setOrigin(0.5, 0.5);
+          e.shadow?.setScale(1, 1);
+          e.animPhase = (e.animPhase ?? 0) + sec * 3.2;
+          const eb = Math.sin(e.animPhase);
+          e.sprite.setScale(baseScale * (1 - eb * 0.015), baseScale * (1 + eb * 0.025));
         }
       }
 
@@ -2135,6 +2281,8 @@ export class GameScene extends Phaser.Scene {
     const movingSpeed = Math.hypot(this.playerVx, this.playerVy);
     if (this.playerStateTimer <= 0 && this.playerState !== 'dead') {
       if (movingSpeed > 15) {
+        this.player.play(`player_${this.save.classId}_run`, true);
+        this.player.anims.timeScale = Phaser.Math.Clamp(movingSpeed / 200, 0.75, 1.4);
         this.stridePhase += sec * (movingSpeed / 22);
         const lift = Math.abs(Math.sin(this.stridePhase));
         this.player.setOrigin(0.5, 0.5 + lift * 0.085);
@@ -2159,6 +2307,8 @@ export class GameScene extends Phaser.Scene {
         }
         this.playerState = 'run';
       } else {
+        this.player.play(`player_${this.save.classId}_idle`, true);
+        this.player.anims.timeScale = 1;
         this.player.rotation += (0 - this.player.rotation) * (1 - Math.exp(-14 * sec));
         this.player.setOrigin(0.5, this.player.originY + (0.5 - this.player.originY) * (1 - Math.exp(-14 * sec)));
         this.playerShadow?.setScale(1, 1);

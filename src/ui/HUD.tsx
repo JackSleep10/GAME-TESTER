@@ -6,6 +6,7 @@ import { gameEvents } from '../game/events';
 import { totalXpToReach } from '../game/stats';
 import { GAME_DATA } from '../game/dataLoader';
 import { soundFX } from '../game/audio';
+import { resolveWeaponType } from '../game/items';
 import type { ClassId, SkillId } from '../game/types';
 
 const AREA_META: Record<string, { stage: number; name: string }> = {
@@ -371,20 +372,39 @@ export function HUD({
           {activeSkills.map((skillId, idx) => {
             const cdFrames = cooldowns[skillId] || 0;
             const cdSec = Math.ceil(cdFrames / 60);
+            let iconFile = getSkillIcon(skillId as SkillId);
+            let skillLabel = SKILLS[skillId as SkillId]?.name || skillId;
+            if (skillId === 'basic_attack') {
+              const weapon = save.equipped?.weapon;
+              const wType = resolveWeaponType(weapon);
+              if (wType === 'magic') {
+                iconFile = 'icon_wand.png';
+                skillLabel = weapon?.id === 'void_staff' ? 'Void Bolt' : 'Arcane Bolt';
+              } else if (wType === 'bow') {
+                iconFile = 'icon_bow.png';
+                skillLabel = weapon?.id === 'storm_bow' ? 'Storm Arrow' : 'Bow Shot';
+              } else if (wType === 'unarmed') {
+                iconFile = 'icon_gloves.png';
+                skillLabel = 'Unarmed Strike';
+              } else {
+                iconFile = 'skill_basic.png';
+                skillLabel = weapon?.id === 'ember_reaver' ? 'Ember Slash' : weapon?.id === 'soul_river' ? 'Void Wave Slash' : 'Melee Slash';
+              }
+            }
             return (
               <div
                 key={skillId}
                 className="slot"
-                title={SKILLS[skillId as SkillId]?.name || skillId}
+                title={skillLabel}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={(e) => { e.currentTarget.blur(); gameEvents.emit('cast-skill', idx); focusCanvas(); }}
               >
                 <img
                   className="pixel-icon"
-                  src={`/assets/pixel/${getSkillIcon(skillId as SkillId)}`}
+                  src={`/assets/pixel/${iconFile}`}
                   width={28}
                   height={28}
-                  alt={SKILLS[skillId as SkillId]?.name || skillId}
+                  alt={skillLabel}
                 />
                 <span className="slot-key">{idx + 1}</span>
                 {cdFrames > 0 && <div className="slot-cd">{cdSec}s</div>}

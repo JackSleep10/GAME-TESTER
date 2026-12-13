@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { SaveData, deriveStats, saveGame } from '../../game/save';
 import { Store } from '../../game/store';
 import { CLASSES } from '../../game/classes';
-import { RARITY_COLORS } from '../../game/items';
+import { RARITY_COLORS, canEquipItem, getItemRequirements, resolveWeaponType } from '../../game/items';
 import type { ClassId, ItemSlot } from '../../game/types';
 
 const getItemIcon = (item: { id?: string; slot: string }): string => {
@@ -37,6 +37,12 @@ export function PanelInventory({
     const item = save.inventory[idx];
     if (!item) return;
     const s = item.slot as ItemSlot;
+    const previewSave = { ...save, equipped: { ...save.equipped, [s]: null } };
+    const req = canEquipItem(item, deriveStats(previewSave));
+    if (!req.ok) {
+      setMsg(`Cannot equip ${item.name}: Requires ${req.missing.join(', ')}`);
+      return;
+    }
     const next = { ...save };
     const equipped = { ...next.equipped };
     const remaining = next.inventory.filter((_it: any, i: number) => i !== idx);
@@ -46,9 +52,17 @@ export function PanelInventory({
     equipped[s] = { ...item, instanceId: item.instanceId } as any;
     next.equipped = equipped;
     next.inventory = remaining;
+    const afterStats = deriveStats(next);
+    let msg = `Equipped ${item.name}`;
+    if (s !== 'weapon' && next.equipped.weapon && !canEquipItem(next.equipped.weapon, afterStats).ok) {
+      const returnedWeapon = next.equipped.weapon;
+      next.inventory = [...next.inventory, { ...returnedWeapon, instanceId: returnedWeapon.instanceId, x: 0, y: 0, w: 1, h: 1 }];
+      next.equipped.weapon = null;
+      msg += ` & unequipped weapon (stats below requirement)`;
+    }
     store.set(next);
     saveGame(next);
-    setMsg(`Equipped ${item.name}`);
+    setMsg(msg);
   }, [save, store]);
 
   const equip = useCallback((slot: string) => {
@@ -69,9 +83,18 @@ export function PanelInventory({
     equipped[s] = null;
     next.equipped = equipped;
     next.inventory = [...next.inventory, { ...item, instanceId: item.instanceId, x: 0, y: 0, w: 1, h: 1 }];
+    const afterStats = deriveStats(next);
+    let msg = `Unequipped ${item.name}`;
+    if (s !== 'weapon' && next.equipped.weapon && !canEquipItem(next.equipped.weapon, afterStats).ok) {
+      const returnedWeapon = next.equipped.weapon;
+      const returnedName = returnedWeapon.name;
+      next.inventory = [...next.inventory, { ...returnedWeapon, instanceId: returnedWeapon.instanceId, x: 0, y: 0, w: 1, h: 1 }];
+      next.equipped.weapon = null;
+      msg = `Unequipped ${item.name} & returned ${returnedName} to bag (stats below requirement)`;
+    }
     store.set(next);
     saveGame(next);
-    setMsg(`Unequipped ${item.name}`);
+    setMsg(msg);
   }, [save, store]);
 
   const sell = useCallback((item: any) => {
@@ -158,10 +181,10 @@ export function PanelInventory({
             </div>
 
             <div className="doll-stats">
-              <div className="doll-stat"><span>STR</span><span>{attrSrc?.str}</span></div>
-              <div className="doll-stat"><span>INT</span><span>{attrSrc?.int}</span></div>
-              <div className="doll-stat"><span>DEX</span><span>{attrSrc?.dex}</span></div>
-              <div className="doll-stat"><span>VIT</span><span>{attrSrc?.vit}</span></div>
+              <div className="doll-stat"><span>STR</span><span>{stats.str}</span></div>
+              <div className="doll-stat"><span>INT</span><span>{stats.int}</span></div>
+              <div className="doll-stat"><span>DEX</span><span>{stats.dex}</span></div>
+              <div className="doll-stat"><span>VIT</span><span>{stats.vit}</span></div>
               <div className="doll-stat"><span>ATK</span><span>{stats.damage}</span></div>
               <div className="doll-stat"><span>DEF</span><span>{stats.armor}</span></div>
             </div>
@@ -177,10 +200,12 @@ export function PanelInventory({
               <div className="inv-bag-grid">
                 {save.inventory.map((item: any, idx: number) => {
                   const rColor = RARITY_COLORS[item.rarity as keyof typeof RARITY_COLORS] || '#b0b0b0';
+                  const reqCheck = canEquipItem(item, stats);
+                  const reqEntries = Object.entries(getItemRequirements(item));
                   return (
                     <div
                       key={item.instanceId}
-                      className="inv-card"
+                      className={`inv-card ${!reqCheck.ok ? 'locked' : ''}`}
                       style={{ borderColor: rColor, color: rColor }}
                       onClick={() => equipByIndex(idx)}
                       onMouseEnter={(e) => setTooltip({ item, x: e.clientX, y: e.clientY })}
@@ -189,6 +214,15 @@ export function PanelInventory({
                       <img className="pixel-icon" src={`/assets/pixel/${getItemIcon(item)}`} width={32} height={32} alt={item.name} />
                       <div className="item-name">{item.name}</div>
                       <div className="item-rarity">{item.rarity}</div>
+                      {reqEntries.length > 0 && (
+                        <div className="item-reqs">
+                          {reqEntries.map(([attr, val]) => (
+                            <span key={attr} className={(stats as any)[attr] >= val ? 'req-met' : 'req-unmet'}>
+                              {attr.toUpperCase()} {val}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <button
                         className="btn-sell"
                         onClick={(e) => {
@@ -223,6 +257,9 @@ export function PanelInventory({
         <div className="tooltip" style={{ left: Math.min(window.innerWidth - 220, tooltip.x + 12), top: Math.min(window.innerHeight - 160, tooltip.y + 12) }}>
           <div style={{ color: RARITY_COLORS[tooltip.item.rarity as keyof typeof RARITY_COLORS], fontWeight: 'bold' }}>{tooltip.item.name}</div>
           <div style={{ textTransform: 'capitalize', opacity: 0.85 }}>{tooltip.item.rarity} {tooltip.item.slot}</div>
+          {tooltip.item.slot === 'weapon' && (
+            <div>Type: {resolveWeaponType(tooltip.item).charAt(0).toUpperCase() + resolveWeaponType(tooltip.item).slice(1)}</div>
+          )}
           {tooltip.item.baseDamage && <div>Damage: +{tooltip.item.baseDamage}</div>}
           {tooltip.item.baseArmor && <div>Armor: +{tooltip.item.baseArmor}</div>}
           {tooltip.item.affixes && tooltip.item.affixes.length > 0 && (
@@ -234,6 +271,20 @@ export function PanelInventory({
             </>
           )}
           {tooltip.item.signature && <div className="sig">Signature: {tooltip.item.signature}</div>}
+          {(function() {
+            const reqEntries = Object.entries(getItemRequirements(tooltip.item));
+            if (reqEntries.length === 0) return null;
+            return (
+              <div style={{ marginTop: '6px' }}>
+                <div style={{ opacity: 0.85 }}>Requires:</div>
+                {reqEntries.map(([attr, val]) => (
+                  <div key={attr} className={(stats as any)[attr] >= val ? 'req-met' : 'req-unmet'}>
+                    {attr.toUpperCase()} {val}
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>

@@ -4,6 +4,9 @@ export type Rarity = 'common' | 'magic' | 'rare' | 'epic' | 'legendary';
 
 export type ItemSlot = 'weapon' | 'helmet' | 'chest' | 'gloves' | 'boots' | 'ring' | 'amulet';
 
+export type WeaponType = 'melee' | 'magic' | 'bow';
+export type CoreAttribute = 'str' | 'dex' | 'int' | 'vit';
+
 export type StatId =
   | 'str'
   | 'dex'
@@ -98,6 +101,8 @@ export interface ItemDefinition {
   // legendaries have unique signature effects
   signature?: string;
   color: string;
+  weaponType?: WeaponType;
+  requirements?: Partial<Record<CoreAttribute, number>>;
 }
 
 export interface EquippedItem extends ItemDefinition {
@@ -130,6 +135,7 @@ export interface SaveData {
   level: number;
   xp: number;
   skillPoints: number;
+  statPoints: number;
   stats: PlayerStats;
   equipped: Record<ItemSlot, EquippedItem | null>;
   inventory: InventoryItem[];

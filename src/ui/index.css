@@ -852,3 +852,50 @@ body {
   background: rgba(18, 12, 20, 0.72);
   z-index: 16;
 }
+
+.inv-card.locked {
+  opacity: 0.65;
+  border-style: dashed;
+}
+.req-met {
+  color: #7fd98f;
+  font-size: 10px;
+  font-family: monospace;
+}
+.req-unmet {
+  color: #ff6b6b;
+  font-size: 10px;
+  font-family: monospace;
+}
+.stat-alloc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+.stat-alloc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #141018;
+  border: 1px solid #352b35;
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-family: monospace;
+  color: #e8e2e6;
+}
+.btn-stat-plus {
+  margin-left: 6px;
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: bold;
+  background: #2c2019;
+  border: 1px solid #e8a33d;
+  color: #ffd26a;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.btn-stat-plus:hover {
+  background: #423023;
+}

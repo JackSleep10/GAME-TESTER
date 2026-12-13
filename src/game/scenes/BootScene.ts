@@ -49,6 +49,13 @@ export class BootScene extends Phaser.Scene {
     this.load.image('prop_brazier', '/assets/pixel/prop_brazier.png');
     this.load.image('prop_crystal', '/assets/pixel/prop_crystal.png');
     this.load.image('prop_sarcophagus', '/assets/pixel/prop_sarcophagus.png');
+    // Animated sprite sheets
+    this.load.spritesheet('player_vanguard_sheet', '/assets/pixel/player_vanguard_sheet.png', { frameWidth: 72, frameHeight: 96 });
+    this.load.spritesheet('player_arcanist_sheet', '/assets/pixel/player_arcanist_sheet.png', { frameWidth: 72, frameHeight: 96 });
+    this.load.spritesheet('player_ranger_sheet', '/assets/pixel/player_ranger_sheet.png', { frameWidth: 72, frameHeight: 96 });
+    this.load.spritesheet('enemy_grunt_sheet', '/assets/pixel/enemy_grunt_sheet.png', { frameWidth: 64, frameHeight: 84 });
+    this.load.spritesheet('enemy_elite_sheet', '/assets/pixel/enemy_elite_sheet.png', { frameWidth: 84, frameHeight: 104 });
+    this.load.spritesheet('enemy_boss_sheet', '/assets/pixel/enemy_boss_sheet.png', { frameWidth: 136, frameHeight: 160 });
   }
   create() {
     logLoadedGameData();

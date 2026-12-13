@@ -10,6 +10,8 @@ import { buildSync } from 'esbuild';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = mkdtempSync(join(tmpdir(), 'ashen-save-test-'));
 const out = join(tmp, 'save.bundle.cjs');
+const outItems = join(tmp, 'items.bundle.cjs');
+const outStats = join(tmp, 'stats.bundle.cjs');
 
 buildSync({
   entryPoints: [join(root, 'src/game/save.ts')],
@@ -18,6 +20,24 @@ buildSync({
   platform: 'node',
   logLevel: 'error',
   outfile: out,
+});
+
+buildSync({
+  entryPoints: [join(root, 'src/game/items.ts')],
+  bundle: true,
+  format: 'cjs',
+  platform: 'node',
+  logLevel: 'error',
+  outfile: outItems,
+});
+
+buildSync({
+  entryPoints: [join(root, 'src/game/stats.ts')],
+  bundle: true,
+  format: 'cjs',
+  platform: 'node',
+  logLevel: 'error',
+  outfile: outStats,
 });
 
 // In-memory localStorage mock (installed before require).
@@ -29,7 +49,9 @@ globalThis.localStorage = {
   clear: () => store.clear(),
 };
 
-const { newCharacter, saveGame, loadSave, resetSave, addXp } = await import(pathToFileURL(out).href);
+const { newCharacter, saveGame, loadSave, resetSave, addXp, allocateStatPoint, deriveStats } = await import(pathToFileURL(out).href);
+const { findTemplate, canEquipItem, resolveWeaponType } = await import(pathToFileURL(outItems).href);
+const { computeStats } = await import(pathToFileURL(outStats).href);
 
 let failures = 0;
 const check = (name, cond) => {
@@ -64,6 +86,34 @@ check('future version refused', loadSave() === null);
 // 5) addXp grants skill points on level-up
 const rich = addXp({ ...c, xp: 0 }, 100000);
 check('addXp levels up and grants SP', rich.level > 1 && rich.skillPoints > 0);
+
+// 6) addXp grants statPoints (+2/level) and allocateStatPoint works
+const van = newCharacter('vanguard');
+const leveled = addXp({ ...van, xp: 0 }, 200);
+check('addXp grants statPoints (+2 per level)', leveled.level > 1 && leveled.statPoints === (leveled.level - 1) * 2);
+const alloc = allocateStatPoint(leveled, 'int');
+check('allocateStatPoint increments int and decrements statPoints', alloc.stats.int === van.stats.int + 1 && alloc.statPoints === leveled.statPoints - 1);
+
+// 7) canEquipItem enforces weapon stat requirements
+const oakWand = findTemplate('oak_wand');
+const hunterBow = findTemplate('hunter_bow');
+const lv1Stats = deriveStats(van);
+check('Lv.1 Vanguard blocked from oak_wand (INT 10 < 14)', canEquipItem(oakWand, lv1Stats).ok === false);
+let intVan = { ...van, statPoints: 4 };
+for (let i = 0; i < 4; i++) intVan = allocateStatPoint(intVan, 'int');
+check('Vanguard can equip oak_wand after +4 INT', canEquipItem(oakWand, deriveStats(intVan)).ok === true);
+
+// 8) resolveWeaponType resolves melee, magic, bow, and unarmed
+check('resolveWeaponType resolves all types',
+  resolveWeaponType(findTemplate('iron_cleaver')) === 'melee' &&
+  resolveWeaponType(oakWand) === 'magic' &&
+  resolveWeaponType(hunterBow) === 'bow' &&
+  resolveWeaponType(null) === 'unarmed'
+);
+
+// 9) computeStats applies gear +INT before attributeBonuses (elementalDamage)
+const boosted = computeStats(van.stats, { int: 3 });
+check('computeStats includes +INT bonus in int and elementalDamage', boosted.int === van.stats.int + 3 && boosted.elementalDamage === van.stats.int + 3);
 
 rmSync(tmp, { recursive: true, force: true });
 if (failures) {

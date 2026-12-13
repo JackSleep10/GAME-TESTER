@@ -400,3 +400,54 @@ Established the data-driven foundation for ASHEN REALM. Created four JSON data f
 - Interactive QA note: the bundled browser daemon intermittently crashes tabs to `about:blank` during Phaser sessions (reproduced twice). DOM-dispatched synthetic `MouseEvent`/`KeyboardEvent` on the canvas *does* drive Phaser (Phaser 3 does not require `isTrusted` events), which got further than CDP `Input.*`, but deep gameplay (combat/death) remains unverified in this environment — verify manually via `npm run preview`.
 
 **Build/Test Status:** `npm run build` PASS (`tsc --noEmit && vite build`, phaser chunk split confirmed) · `npm test` PASS (7/7 save tests + data validation) · favicon serves 200 on preview server. Browser QA: boot/class-select/enter-game re-verified working; full combat loop still pending manual pass.
+
+### 2026-12-13 — HD-2D 4-Frame Animated Sprite Sheets & Combat Motion Overhaul
+
+**Type:** `Animation Overhaul` / `Sprites` / `Game Feel` / `VFX`
+
+**Files Created / Modified:**
+- `scripts/process-hd2d-sheets.py`
+- `public/assets/pixel/{player_vanguard_sheet,player_arcanist_sheet,player_ranger_sheet,enemy_grunt_sheet,enemy_elite_sheet,enemy_boss_sheet}.png`
+- `src/game/scenes/BootScene.ts`
+- `src/game/scenes/GameScene.ts`
+- `DEV_LOG.md`
+
+**Summary:**
+1. **True 4-Frame HD-2D Sprite Sheets:** Replaced static single-frame hero & enemy sprites with 6 custom-generated 4-pose horizontal strips (`Idle`, `Walk L`, `Walk R`, `Attack Swing`) chroma-keyed via 2D 8-connected component segmentation + spill suppression (`scripts/process-hd2d-sheets.py`) and preloaded in `BootScene.ts` (`player_vanguard_sheet` `72x96`, `player_arcanist_sheet` `72x96`, `player_ranger_sheet` `72x96`, `enemy_grunt_sheet` `64x84`, `enemy_elite_sheet` `84x104`, `enemy_boss_sheet` `136x160`).
+2. **Data-Driven Phaser Animations (`GameScene.ts`):** Added `registerSpriteAnims()` creating `_idle`, `_run`, and `_attack` animations for all 3 classes and 3 enemies, scaled dynamically by player movement speed (`timeScale`) and guarded against overwriting active `_attack` clips.
+3. **Organic Combat Motion & Curved Slash VFX:** Added `Back.easeOut` squash-stretch lunge tweens on player & enemy attacks, directional glowing `Graphics` slash arcs (`ADD` blend) for Vanguard basic melee & enemies, `Back.easeOut` pop-scale damage numbers, enemy crouch-coil windups, per-enemy `animPhase` chase stride hops & idle breathing, hitstun rotation wobble, unified trauma feedback on `triggerAshBurn()` & Boss AoE, plus living NPC breathing / Bonfire flame / Warp Portal pulse tweens.
+
+**Root Cause / Prevention Rules Added:**
+- Column-alpha X-gap slicing clips angled overhead weapons when adjacent frames overlap in X; use 2D connected components to isolate bodies and assign smaller detached weapon/effect fragments by nearest bounding-box distance before per-frame alignment.
+- Guard locomotion `_run`/`_idle` transitions when `_attack` is actively playing (`playerStateTimer <= 0` for player; `!playingAttack` for enemies) so 1-frame transitions do not cancel attack keyframe poses.
+
+**Build/Test Status:** `npm.cmd run build` PASS (`tsc --noEmit && vite build`, 56 modules) · `npm.cmd test` PASS (7/7 + `validate-data.mjs` OK) · Browser QA verified `0` console errors and `50/50` assets (`200 OK` on all 6 `*_sheet.png`).
+
+### 2026-12-13 — Weapon-Driven Basic Attacks, Stat Requirements & Attribute Allocation
+
+**Type:** `Combat` / `Items` / `Progression` / `UI`
+
+**Files Created / Modified:**
+- `src/game/types.ts`
+- `src/data/classes.json`
+- `src/game/items.ts`
+- `src/game/stats.ts`
+- `src/game/save.ts`
+- `src/game/scenes/GameScene.ts`
+- `src/ui/panels/PanelInventory.tsx`
+- `src/ui/panels/PanelCharacter.tsx`
+- `src/ui/HUD.tsx`
+- `src/ui/index.css`
+- `scripts/test-save.mjs`
+- `DEV_LOG.md`
+
+**Summary:**
+1. **Weapon-Driven Basic Attacks (`GameScene.ts`):** Refactored `tryBasicAttack()` to dispatch on `resolveWeaponType(this.save.equipped?.weapon)` (`melee`, `magic`, `bow`, `unarmed`) instead of `classId`, keeping Class Skills (`[2]`/`[3]`) class-bound while adding fiery particles on `ember_reaver` and a mid-range Void Wave on `soul_river`.
+2. **Weapon Stat Requirements & Attribute Scaling (`types.ts`, `items.ts`, `classes.json`, `stats.ts`, `save.ts`):** Added `WeaponType`, `CoreAttribute`, `requirements` across all 8 weapons, `+STR/+DEX/+INT/+VIT` gear affixes, pre-derived core attribute summation in `computeStats()`, `+2 statPoints` per level-up, and `allocateStatPoint()`.
+3. **UI & Dynamic HUD (`PanelInventory.tsx`, `PanelCharacter.tsx`, `HUD.tsx`, `index.css`):** Enforced equip checks + automatic weapon return on gear swap/unequip below requirements, added colored green/red requirement tags & tooltips, added `+` attribute allocation buttons on Character Sheet `[C]`, and dynamically synced HUD slot `[1]` icon/title to the equipped weapon.
+
+**Root Cause / Prevention Rules Added:**
+- Never infer Basic Attack behavior from `classId`; derive it solely from `resolveWeaponType(save.equipped?.weapon)` so cross-class weapon builds behave consistently.
+- Always sum gear attribute bonuses (`str`/`dex`/`int`/`vit`) before `attributeBonuses()` in `computeStats()` and validate requirements against stats excluding the replaced slot.
+
+**Build/Test Status:** `npm.cmd run build` PASS (`tsc --noEmit && vite build`, 56 modules) · `npm.cmd test` PASS (13/13 checks + `validate-data.mjs` OK) · Browser QA verified `0` console errors, `50/50` assets, Inventory requirements + tooltip, Character Sheet stat grid, and HUD slot `[1]` unarmed/melee switching.

@@ -1,9 +1,9 @@
 import React from 'react';
-import { SaveData } from '../../game/save';
+import { SaveData, allocateStatPoint, saveGame } from '../../game/save';
 import { Store } from '../../game/store';
 import { CLASSES } from '../../game/classes';
 import { RARITY_COLORS } from '../../game/items';
-import type { ClassId } from '../../game/types';
+import type { ClassId, CoreAttribute } from '../../game/types';
 
 export function PanelCharacter({
   save,
@@ -19,6 +19,14 @@ export function PanelCharacter({
   const cls = save.classId ? CLASSES[save.classId as ClassId] : null;
   const s = stats;
   const attrSrc = save.stats ?? cls?.stats;
+  const allocPoints = save.statPoints ?? 0;
+
+  const handleAllocate = (stat: CoreAttribute) => {
+    const next = allocateStatPoint(save, stat);
+    store.set(next);
+    saveGame(next);
+  };
+
   return (
     <div className="panel">
       <div className="panel-header">Character Sheet <button onClick={onClose} className="close">✕</button></div>
@@ -28,8 +36,30 @@ export function PanelCharacter({
             {cls ? cls.name : 'None'}
           </div>
           <div className="class-desc">{cls ? cls.description : ''}</div>
-          <div className="class-stats">
-            STR {attrSrc?.str} &nbsp;|&nbsp; DEX {attrSrc?.dex} &nbsp;|&nbsp; INT {attrSrc?.int} &nbsp;|&nbsp; VIT {attrSrc?.vit}
+          <div className="stat-alloc-grid">
+            {(['str', 'dex', 'int', 'vit'] as CoreAttribute[]).map((k) => {
+              const base = attrSrc?.[k] ?? 0;
+              const total = s[k] ?? 0;
+              const bonus = total - base;
+              return (
+                <div key={k} className="stat-alloc-row">
+                  <div className="stat-alloc-label">{k.toUpperCase()}</div>
+                  <div className="stat-alloc-value">
+                    {total}
+                    {bonus > 0 && <span className="stat-bonus">(+{bonus})</span>}
+                  </div>
+                  {allocPoints > 0 && (
+                    <button
+                      type="button"
+                      className="btn-stat-plus"
+                      onClick={() => handleAllocate(k)}
+                    >
+                      +
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
         <div className="stats-list">
@@ -49,7 +79,7 @@ export function PanelCharacter({
         </div>
       </div>
       <div className="panel-footer">
-        Level {save.level} &nbsp;•&nbsp; XP {save.xp} &nbsp;•&nbsp; Skill Points {save.skillPoints}
+        Level {save.level} &nbsp;•&nbsp; XP {save.xp} &nbsp;•&nbsp; Skill Points {save.skillPoints} &nbsp;•&nbsp; Stat Points: {allocPoints}
       </div>
     </div>
   );
