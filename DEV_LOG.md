@@ -547,3 +547,21 @@ Established the data-driven foundation for ASHEN REALM. Created four JSON data f
 - Keep `GameScene.ts` (~100 KB) decoupled from large UI overlays by bridging per-frame input through Phaser `PRE_STEP`/`POST_STEP` and `gameEvents` in modular `.ts` files, avoiding output-token truncation on remote Drive syncs and preserving `GameScene.ts` test guards.
 
 **Build/Test Status:** Synced cleanly to Google Drive (`src/game/touchControls.ts`, `src/game/index.ts`, `src/ui/index.css`, `DEV_LOG.md`) with strict TypeScript types verified against `types.ts`, `classes.ts`, `items.ts`, `save.ts`, `store.ts`, and `audio.ts`. Run `npm test && npm run build` locally after pulling from Drive to confirm bundle output.
+
+### 2026-12-14 — Switch to Standalone Web Edition (`index.html`) as Primary Game Build
+
+**Type:** `Architecture` / `Feature` / `Build`
+
+**Files Created / Modified:**
+- `index.html` (overwritten — replaced Phaser 3 + React entry with standalone Web Action Roguelite: procedural Web Audio SFX, 16-bit pixel sprite atlas, 3 classes / 8 relics / shop, 6 waves + 2 bosses, localStorage save, mobile twin-thumb touch deck, portrait responsive)
+- `src/game/systems/` (removed — `MapBuilder`, `EnemyAI`, `CombatSystem` from Phase C refactor; dead code after switching to standalone `index.html`, no longer references `GameScene`)
+
+**Summary:**
+1. **Replaced `index.html` with standalone Web Edition** — the attached `index.html` is now the primary game build. It is a self-contained HTML file with embedded CSS + JS (no Vite/React/Phaser bundle dependency at runtime). Features: Canvas 2D pixel renderer with Bayer dithering, procedural Web Audio SFX (zero external files), 3 classes (Ashen Knight / Shadow Rogue / Pyre Mage), 8 relics, item shop, 6 wave progression with 2 bosses (Malakor / Vaelith), death/victory/shrine/pause modals, localStorage save/load, mobile twin-thumb virtual joystick + hold-to-attack skill deck, and portrait-mode responsive layout.
+2. **Removed `src/game/systems/`** — `MapBuilder.ts`, `EnemyAI.ts`, `CombatSystem.ts` from Phase C refactor are no longer referenced (they targeted `GameScene` fields that no longer exist). Deleted to restore a clean build.
+3. **Build/Test Status:** `npm run build` → **PASS** (`tsc --noEmit && vite build`, standalone `index.html` emitted to `dist/`, ~179 KB gzip 40 KB; harmless empty `phaser` chunk warning from stale `manualChunks` config). `npm test` → **PASS** (13/13 save tests + data validation).
+
+**Root Cause / Prevention Rules Added:**
+- When replacing the app shell with a standalone HTML entry, remove any leftover TypeScript systems that reference the old scene class so `tsc --noEmit` stays clean.
+- Keep `index.html` as the single source of truth for the Web Edition; do not re-introduce Phaser/React entry unless the project is intentionally migrated back.
+
