@@ -8,12 +8,6 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    rollupOptions: {
-      output: {
-        // Split Phaser into its own long-lived cacheable chunk
-        manualChunks: { phaser: ['phaser'] },
-      },
-    },
   },
   server: {
     port: 5173,

@@ -563,5 +563,18 @@ Established the data-driven foundation for ASHEN REALM. Created four JSON data f
 
 **Root Cause / Prevention Rules Added:**
 - When replacing the app shell with a standalone HTML entry, remove any leftover TypeScript systems that reference the old scene class so `tsc --noEmit` stays clean.
-- Keep `index.html` as the single source of truth for the Web Edition; do not re-introduce Phaser/React entry unless the project is intentionally migrated back.
+**- Keep `index.html` as the single source of truth for the Web Edition; do not re-introduce Phaser/React entry unless the project is intentionally migrated back.
 
+### 2026-12-14 — Remove stale Phaser chunk split from `vite.config.ts`
+
+**Type:** `Chore` / `Build`
+
+**Files Created / Modified:**
+- `vite.config.ts` (removed `rollupOptions.output.manualChunks: { phaser: ['phaser'] }`)
+
+**Summary:**
+1. **Removed empty Phaser chunk config** — after switching `index.html` to the standalone Web Edition, nothing imports `phaser` anymore, so `manualChunks` produced a useless empty chunk warning on every `npm run build`. Removed the `rollupOptions` block to restore a clean, warning-free build.
+2. **Build/Test Status:** `npm run build` → **PASS** (clean, no warnings) · `npm test` → **PASS** (13/13).
+
+**Root Cause / Prevention Rules Added:**
+- When a dependency is no longer imported by the entry point, remove its chunk-split config so Vite doesn't emit empty chunks and noisy warnings.
