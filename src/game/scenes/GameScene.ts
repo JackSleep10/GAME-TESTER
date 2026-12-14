@@ -109,81 +109,81 @@ interface DroppedItem {
 }
 
 export class GameScene extends Phaser.Scene {
-  private store!: Store<SaveData>;
-  private save!: SaveData;
-  private areaId: AreaId = 'ashen_outskirts';
+  public store!: Store<SaveData>;
+  public save!: SaveData;
+  public areaId: AreaId = 'ashen_outskirts';
 
-  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private keyW!: Phaser.Input.Keyboard.Key;
-  private keyA!: Phaser.Input.Keyboard.Key;
-  private keyS!: Phaser.Input.Keyboard.Key;
-  private keyD!: Phaser.Input.Keyboard.Key;
-  private keyP!: Phaser.Input.Keyboard.Key;
-  private keyI!: Phaser.Input.Keyboard.Key;
-  private keyC!: Phaser.Input.Keyboard.Key;
-  private keyT!: Phaser.Input.Keyboard.Key;
-  private key1!: Phaser.Input.Keyboard.Key;
-  private key2!: Phaser.Input.Keyboard.Key;
-  private key3!: Phaser.Input.Keyboard.Key;
-  private keyQ!: Phaser.Input.Keyboard.Key;
-  private keyE!: Phaser.Input.Keyboard.Key;
-  private keyEsc!: Phaser.Input.Keyboard.Key;
-  private pointer!: Phaser.Input.Pointer;
+  public cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  public keyW!: Phaser.Input.Keyboard.Key;
+  public keyA!: Phaser.Input.Keyboard.Key;
+  public keyS!: Phaser.Input.Keyboard.Key;
+  public keyD!: Phaser.Input.Keyboard.Key;
+  public keyP!: Phaser.Input.Keyboard.Key;
+  public keyI!: Phaser.Input.Keyboard.Key;
+  public keyC!: Phaser.Input.Keyboard.Key;
+  public keyT!: Phaser.Input.Keyboard.Key;
+  public key1!: Phaser.Input.Keyboard.Key;
+  public key2!: Phaser.Input.Keyboard.Key;
+  public key3!: Phaser.Input.Keyboard.Key;
+  public keyQ!: Phaser.Input.Keyboard.Key;
+  public keyE!: Phaser.Input.Keyboard.Key;
+  public keyEsc!: Phaser.Input.Keyboard.Key;
+  public pointer!: Phaser.Input.Pointer;
 
-  private player!: Phaser.GameObjects.Sprite;
-  private playerDir = { x: 1, y: 0 };
-  private playerVx = 0;
-  private playerVy = 0;
-  private attackCooldown = 0;
-  private skillCooldowns: Record<string, number> = {
+  public player!: Phaser.GameObjects.Sprite;
+  public playerDir = { x: 1, y: 0 };
+  public playerVx = 0;
+  public playerVy = 0;
+  public attackCooldown = 0;
+  public skillCooldowns: Record<string, number> = {
     basic_attack: 0, cleave: 0, shield_bash: 0, fireball: 0,
     frost_nova: 0, arcane_bolt: 0, rapid_shot: 0, evade: 0,
   };
-  private dashTimer = 0;
-  private dashDir = { x: 0, y: 0 };
+  public dashTimer = 0;
+  public dashDir = { x: 0, y: 0 };
 
-  private playerState: 'idle' | 'run' | 'attack' | 'hit' | 'dead' = 'idle';
-  private playerStateTimer = 0;
-  private hitstopTimer = 0;
+  public playerState: 'idle' | 'run' | 'attack' | 'hit' | 'dead' = 'idle';
+  public playerStateTimer = 0;
+  public hitstopTimer = 0;
 
-  private ashGauge = 0;
-  private ashBurnActive = false;
-  private ashBurnTimer = 0;
-  private tempArmorBonus = 0;
-  private tempArmorTimer = 0;
+  public ashGauge = 0;
+  public ashBurnActive = false;
+  public ashBurnTimer = 0;
+  public tempArmorBonus = 0;
+  public tempArmorTimer = 0;
 
-  private enemies: EnemyData[] = [];
-  private projectiles: Projectile[] = [];
-  private damageNumbers: { x: number; y: number; text: string; color: number; life: number; sprite: Phaser.GameObjects.Text }[] = [];
-  private drops: DroppedItem[] = [];
-  private burnZones: { x: number; y: number; timer: number; tickTimer: number; damage: number; circle: Phaser.GameObjects.Arc }[] = [];
-  private activeBanners: Phaser.GameObjects.Text[] = [];
-  private particles: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
-  private footstepTimer = 0;
-  private playerShadow: Phaser.GameObjects.Ellipse | null = null;
-  private stridePhase = 0;
-  private afterimageTimer = 0;
-  private trauma = 0;
-  private traumaTime = 0;
-  private reduceShake = false;
-  private comboCount = 0;
-  private comboTimer = 0;
-  private ambientEmitter: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+  public enemies: EnemyData[] = [];
+  public projectiles: Projectile[] = [];
+  public damageNumbers: { x: number; y: number; text: string; color: number; life: number; sprite: Phaser.GameObjects.Text }[] = [];
+  public drops: DroppedItem[] = [];
+  public burnZones: { x: number; y: number; timer: number; tickTimer: number; damage: number; circle: Phaser.GameObjects.Arc }[] = [];
+  public activeBanners: Phaser.GameObjects.Text[] = [];
+  public particles: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+  public footstepTimer = 0;
+  public playerShadow: Phaser.GameObjects.Ellipse | null = null;
+  public stridePhase = 0;
+  public afterimageTimer = 0;
+  public trauma = 0;
+  public traumaTime = 0;
+  public reduceShake = false;
+  public comboCount = 0;
+  public comboTimer = 0;
+  public ambientEmitter: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
 
-  private interactables: { id: string; kind: 'bonfire' | 'npc_blacksmith' | 'npc_merchant' | 'npc_chronicler' | 'shrine'; x: number; y: number; label: string; used?: boolean; sprite: Phaser.GameObjects.GameObject; text: Phaser.GameObjects.Text }[] = [];
-  private roomModifier: 'normal' | 'treasure' | 'elite' = 'normal';
-  private exitCooldown = 0;
+  public interactables: { id: string; kind: 'bonfire' | 'npc_blacksmith' | 'npc_merchant' | 'npc_chronicler' | 'shrine'; x: number; y: number; label: string; used?: boolean; sprite: Phaser.GameObjects.GameObject; text: Phaser.GameObjects.Text }[] = [];
+  public roomModifier: 'normal' | 'treasure' | 'elite' = 'normal';
+  public exitCooldown = 0;
 
-  private mapGraphics: Phaser.GameObjects.Graphics | null = null;
-  private mapSprites: Phaser.GameObjects.GameObject[] = [];
-  private walls: { x: number; y: number; w: number; h: number }[] = [];
-  private exitZone: { x: number; y: number; w: number; h: number; to: AreaId } | null = null;
+  public mapGraphics: Phaser.GameObjects.Graphics | null = null;
+  public mapSprites: Phaser.GameObjects.GameObject[] = [];
+  public walls: { x: number; y: number; w: number; h: number }[] = [];
+  public exitZone: { x: number; y: number; w: number; h: number; to: AreaId } | null = null;
 
-  private shakeTime = 0;
-  private respawnFreezeTimer = 0;
-  private isPaused = false;
-  private hudSyncTimer = 0;
-  private vitalSyncTimer = 0;
+  public shakeTime = 0;
+  public respawnFreezeTimer = 0;
+  public isPaused = false;
+  public hudSyncTimer = 0;
+  public vitalSyncTimer = 0;
 
   constructor() {
     super('Game');
@@ -341,7 +341,7 @@ export class GameScene extends Phaser.Scene {
     gameEvents.emit('combat-log', { text: `Entered ${AREAS[this.areaId].name}`, type: 'system' });
   }
 
-  private emitHudState() {
+  public emitHudState() {
     const p = this.player as any;
     if (!p) return;
     gameEvents.emit('minimap', {
@@ -370,7 +370,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private triggerAshBurn() {
+  public triggerAshBurn() {
     if (this.isPaused || this.respawnFreezeTimer > 0 || this.ashBurnActive || this.ashGauge < 100) return;
     this.ashBurnActive = true;
     this.ashBurnTimer = 8.0;
@@ -381,7 +381,7 @@ export class GameScene extends Phaser.Scene {
     this.emitHudState();
   }
 
-  private makeParticleTexture() {
+  public makeParticleTexture() {
     if (!this.textures.exists('particle')) {
       const g = this.make.graphics({ x: 0, y: 0 });
       g.fillStyle(0xffffff, 1);
@@ -404,7 +404,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private registerSpriteAnims() {
+  public registerSpriteAnims() {
     const keys = [
       'player_vanguard', 'player_vanguard_magic', 'player_vanguard_bow',
       'player_arcanist', 'player_arcanist_melee', 'player_arcanist_bow',
@@ -440,7 +440,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private buildMap() {
+  public buildMap() {
     // Destroy previous map sprites
     this.mapSprites.forEach(s => s.destroy());
     this.mapSprites = [];
@@ -646,7 +646,7 @@ export class GameScene extends Phaser.Scene {
     }).setDepth(48);
   }
 
-  private areaSeed() {
+  public areaSeed() {
     let seed = this.areaId === 'ashen_outskirts' ? 12345 : this.areaId === 'forgotten_crypt' ? 991 : this.areaId === 'corrupted_rift' ? 777 : 555;
     return () => {
       seed = (seed * 16807) % 2147483647;
@@ -654,7 +654,7 @@ export class GameScene extends Phaser.Scene {
     };
   }
 
-  private addWall(x: number, y: number, w: number, h: number) {
+  public addWall(x: number, y: number, w: number, h: number) {
     this.walls.push({ x, y, w, h });
     const wallSprite = this.add.tileSprite(x + w / 2, y + h / 2, w, h, 'tile_wall').setDepth(10);
     this.mapSprites.push(wallSprite);
@@ -662,7 +662,7 @@ export class GameScene extends Phaser.Scene {
     this.mapSprites.push(this.add.rectangle(x + w / 2 + 8, y + h / 2 + 12, w, h, 0x050308, 0.42).setDepth(4));
   }
 
-  private isInsideAnyWall(x: number, y: number, r: number): boolean {
+  public isInsideAnyWall(x: number, y: number, r: number): boolean {
     for (const w of this.walls) {
       if (x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h) {
         return true;
@@ -671,7 +671,7 @@ export class GameScene extends Phaser.Scene {
     return false;
   }
 
-  private moveEntityWithWallSlide(
+  public moveEntityWithWallSlide(
     pos: { x: number; y: number },
     stepX: number,
     stepY: number,
@@ -706,21 +706,21 @@ export class GameScene extends Phaser.Scene {
     return { hitX, hitY };
   }
 
-  private nextArea(): AreaId {
+  public nextArea(): AreaId {
     const order: AreaId[] = ['ashen_outskirts', 'forgotten_crypt', 'corrupted_rift', 'fallen_sanctum'];
     const idx = order.indexOf(this.areaId);
     return order[Math.min(order.length - 1, idx + 1)];
   }
 
-  private cls(): CharacterClass {
+  public cls(): CharacterClass {
     return this.save.classId ? CLASSES[this.save.classId as ClassId] : CLASSES.vanguard;
   }
 
-  private pStats() {
+  public pStats() {
     return deriveStats(this.save);
   }
 
-  private playerAnimPrefix(): string {
+  public playerAnimPrefix(): string {
     const cls = this.save.classId || 'vanguard';
     const wType = resolveWeaponType(this.save.equipped?.weapon);
     if (cls === 'vanguard') {
@@ -738,7 +738,7 @@ export class GameScene extends Phaser.Scene {
     return 'player_ranger';
   }
 
-  private syncStatsToPlayer() {
+  public syncStatsToPlayer() {
     const stats = this.pStats();
     const p = this.player as any;
     if (!p) return;
@@ -773,7 +773,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private spawnPlayer() {
+  public spawnPlayer() {
     const stats = this.pStats();
     const c = this.cls();
 
@@ -820,7 +820,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setLerp(0.12, 0.12);
   }
 
-  private tryInteract() {
+  public tryInteract() {
     const p = this.player as any;
     if (!p || this.isPaused || this.respawnFreezeTimer > 0) return;
     let near: (typeof this.interactables)[0] | null = null;
@@ -835,7 +835,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private acceptShrine(shrineId: string) {
+  public acceptShrine(shrineId: string) {
     const shrine = this.interactables.find((it) => it.id === shrineId);
     if (!shrine || shrine.used) return;
     shrine.used = true;
@@ -862,7 +862,7 @@ export class GameScene extends Phaser.Scene {
     this.syncStatsToPlayer();
   }
 
-  private travelToArea(areaId: AreaId, modifier: 'normal' | 'treasure' | 'elite' = 'normal') {
+  public travelToArea(areaId: AreaId, modifier: 'normal' | 'treasure' | 'elite' = 'normal') {
     this.areaId = areaId;
     this.roomModifier = modifier;
     this.exitCooldown = 1.5;
@@ -882,7 +882,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private spawnEnemies() {
+  public spawnEnemies() {
     this.enemies.forEach((e) => {
       e.sprite.destroy();
       e.healthBar.destroy();
@@ -974,7 +974,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private getEnemyAt(x: number, y: number, range: number): EnemyData | null {
+  public getEnemyAt(x: number, y: number, range: number): EnemyData | null {
     let best: EnemyData | null = null;
     let bestD = range * range;
     for (const e of this.enemies) {
@@ -985,7 +985,7 @@ export class GameScene extends Phaser.Scene {
     return best;
   }
 
-  private triggerFeedback(tier: 'small' | 'medium' | 'large', x: number, y: number) {
+  public triggerFeedback(tier: 'small' | 'medium' | 'large', x: number, y: number) {
     const traumaAdd = tier === 'large' ? 0.60 : tier === 'medium' ? 0.26 : 0.08;
     this.trauma = Math.min(1, this.trauma + traumaAdd);
     if (this.hitstopTimer <= 0) {
@@ -1001,7 +1001,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private dealDamage(target: 'player' | EnemyData, amount: number, source: 'player' | 'enemy', crit = false) {
+  public dealDamage(target: 'player' | EnemyData, amount: number, source: 'player' | 'enemy', crit = false) {
     if (target === 'player') {
       const p = this.player as any;
       if (p.invuln > 0) return;
@@ -1079,7 +1079,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private addDamageNumber(x: number, y: number, amount: number | string, color: number, isCrit = false) {
+  public addDamageNumber(x: number, y: number, amount: number | string, color: number, isCrit = false) {
     const jx = x + (Math.random() - 0.5) * 20;
     const hex = '#' + (color >>> 0).toString(16).padStart(6, '0');
     const label = isCrit && typeof amount === 'number' ? `CRIT! ${amount}` : String(amount);
@@ -1095,7 +1095,7 @@ export class GameScene extends Phaser.Scene {
     this.damageNumbers.push({ x: jx, y, text: label, color, life: 1, sprite });
   }
 
-  private updateDamageNumbers(sec: number) {
+  public updateDamageNumbers(sec: number) {
     for (let i = this.damageNumbers.length - 1; i >= 0; i--) {
       const dn = this.damageNumbers[i];
       dn.y -= 38 * sec;
@@ -1108,7 +1108,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private showBanner(title: string, subtitle: string, color: string) {
+  public showBanner(title: string, subtitle: string, color: string) {
     this.activeBanners.forEach((b) => {
       if (b.active) b.destroy();
     });
@@ -1155,7 +1155,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private clearTransientEntities() {
+  public clearTransientEntities() {
     for (const d of this.drops) {
       d.sprite.destroy();
       d.label.destroy();
@@ -1174,7 +1174,7 @@ export class GameScene extends Phaser.Scene {
     this.damageNumbers = [];
   }
 
-  private killEnemy(enemy: EnemyData) {
+  public killEnemy(enemy: EnemyData) {
     this.triggerFeedback('large', enemy.x, enemy.y);
     if (!this.ashBurnActive) this.ashGauge = Math.min(100, this.ashGauge + 15);
     const prevLevel = this.save.level;
@@ -1281,7 +1281,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private findClearDropPos(x: number, y: number): { x: number; y: number } {
+  public findClearDropPos(x: number, y: number): { x: number; y: number } {
     let cx = Phaser.Math.Clamp(x, 80, 2320);
     let cy = Phaser.Math.Clamp(y, 80, 2320);
     const hasConflict = (tx: number, ty: number) =>
@@ -1296,7 +1296,7 @@ export class GameScene extends Phaser.Scene {
     return { x: cx, y: cy };
   }
 
-  private spawnDrop(x: number, y: number, item: any) {
+  public spawnDrop(x: number, y: number, item: any) {
     const { x: dx, y: dy } = this.findClearDropPos(x, y);
     const rarityColor = (() => {
       switch (item.rarity) {
@@ -1323,7 +1323,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private playerDeath() {
+  public playerDeath() {
     this.playerState = 'dead';
     const p = this.player as any;
     const stats = this.pStats();
@@ -1395,7 +1395,7 @@ export class GameScene extends Phaser.Scene {
     this.player.clearTint().setScale(1.0).setOrigin(0.5, 0.5).setRotation(0);
   }
 
-  private usePotion(type: 'health' | 'mana') {
+  public usePotion(type: 'health' | 'mana') {
     const p = this.player as any;
     const stats = this.pStats();
     if (type === 'health') {
@@ -1417,7 +1417,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private tryBasicAttack() {
+  public tryBasicAttack() {
     const p = this.player as any;
     if (this.attackCooldown > 0) return;
     const aspeed = p.attackSpeed || 1.0;
@@ -1542,7 +1542,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private useSkill(id: SkillId) {
+  public useSkill(id: SkillId) {
     const skillData = GAME_DATA.skills[id];
     const skill = (SKILLS as any)[id];
     const cd = this.skillCooldowns[id];
@@ -1689,7 +1689,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private spawnProjectile(x: number, y: number, ux: number, uy: number, speed: number, damage: number, range: number, owner: 'player' | 'enemy', color: number, kind?: 'fireball' | 'bolt' | 'arrow' | 'enemy') {
+  public spawnProjectile(x: number, y: number, ux: number, uy: number, speed: number, damage: number, range: number, owner: 'player' | 'enemy', color: number, kind?: 'fireball' | 'bolt' | 'arrow' | 'enemy') {
     const circle = this.add.circle(x, y, kind === 'fireball' ? 8 : 6, color).setDepth(44);
     if (owner === 'player') circle.setBlendMode(Phaser.BlendModes.ADD);
     this.physics.add.existing(circle);
@@ -1701,7 +1701,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private updateCooldowns(sec: number) {
+  public updateCooldowns(sec: number) {
     // All timers below are in seconds (dt already in seconds from update loop)
     if (this.attackCooldown > 0) this.attackCooldown -= sec;
     for (const k of Object.keys(this.skillCooldowns)) {
@@ -1737,7 +1737,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private updateEnemyAI(sec: number) {
+  public updateEnemyAI(sec: number) {
     const p = this.player as any;
     const stats = this.pStats();
     for (const e of [...this.enemies]) {
@@ -1969,7 +1969,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private updateProjectiles(sec: number) {
+  public updateProjectiles(sec: number) {
     const p = this.player as any;
     const stats = this.pStats();
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
@@ -2061,7 +2061,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private hasSignature(id: string): boolean {
+  public hasSignature(id: string): boolean {
     const equipped = this.save.equipped;
     for (const slot of Object.keys(equipped)) {
       const item = equipped[slot as ItemSlot];
@@ -2070,20 +2070,20 @@ export class GameScene extends Phaser.Scene {
     return false;
   }
 
-  private hasRelic(id: string): boolean {
+  public hasRelic(id: string): boolean {
     return (this.save.relics || []).includes(id);
   }
 
   // Single source of truth for relic numbers: relics.json `modifier`.
   // Returns undefined when the relic isn't owned; values are untyped JSON,
   // so callers coerce with `num()`.
-  private relicMod(id: string): Record<string, number> | undefined {
+  public relicMod(id: string): Record<string, number> | undefined {
     if (!this.hasRelic(id)) return undefined;
     const def = GAME_DATA.relics.find((r) => r.id === id);
     return (def?.modifier ?? {}) as Record<string, number>;
   }
 
-  private updateDrops(sec: number) {
+  public updateDrops(sec: number) {
     const p = this.player as any;
     for (const d of this.drops) {
       if (d.pickedUp) continue;
@@ -2164,7 +2164,7 @@ export class GameScene extends Phaser.Scene {
     this.drops = this.drops.filter((d) => !d.pickedUp);
   }
 
-  private checkExit() {
+  public checkExit() {
     const p = this.player as any;
     if (!this.exitZone || this.exitCooldown > 0) return;
     const d = Math.hypot(p.x - (this.exitZone.x + this.exitZone.w / 2), p.y - (this.exitZone.y + this.exitZone.h / 2));
@@ -2403,7 +2403,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private classSkill(idx: number): SkillId {
+  public classSkill(idx: number): SkillId {
     const c = this.cls();
     return c.skills[idx] || c.skills[0] || 'basic_attack';
   }

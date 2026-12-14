@@ -6,6 +6,9 @@ body {
   font-family: 'Georgia', serif;
   overflow: hidden;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
 }
 .pixel-icon {
   image-rendering: pixelated;
@@ -15,7 +18,9 @@ body {
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
+  touch-action: none;
 }
 .game-container {
   flex: 1;
@@ -24,6 +29,7 @@ body {
   position: relative;
   background: #0a080a;
   z-index: 1;
+  touch-action: none;
 }
 .game-container canvas {
   position: absolute;
@@ -32,6 +38,7 @@ body {
   width: 100%;
   height: 100%;
   pointer-events: auto;
+  touch-action: none;
 }
 .overlay {
   position: absolute;
@@ -898,4 +905,425 @@ body {
 }
 .btn-stat-plus:hover {
   background: #423023;
+}
+
+/* ---------- Mobile Twin-Thumb Touch Gamepad (Phaser 3 + React) ---------- */
+.touch-controls-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  touch-action: none;
+}
+.touch-controls-root .hidden {
+  display: none !important;
+}
+
+/* Mode toggle pill (works on both desktop & mobile) */
+.touch-mode-toggle {
+  pointer-events: auto;
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top, 12px));
+  left: 312px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-family: 'Georgia', serif;
+  font-weight: bold;
+  border-radius: 999px;
+  border: 1px solid #6b5642;
+  background: rgba(20, 15, 24, 0.88);
+  color: #cfc6cd;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7);
+  touch-action: manipulation;
+  z-index: 48;
+}
+.touch-mode-toggle.active {
+  border-color: #e8a33d;
+  background: linear-gradient(180deg, rgba(64, 43, 24, 0.94), rgba(32, 20, 14, 0.94));
+  color: #ffd26a;
+  box-shadow: 0 0 12px rgba(232, 163, 61, 0.35), 0 3px 10px rgba(0, 0, 0, 0.75);
+}
+
+.touch-deck-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Compact top-center mobile menu bar */
+.touch-quick-menu {
+  pointer-events: auto;
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top, 12px));
+  left: 422px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.touch-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid #675344;
+  background: linear-gradient(180deg, rgba(34, 26, 38, 0.92), rgba(18, 14, 22, 0.92));
+  color: #ece4df;
+  font-family: 'Georgia', serif;
+  font-size: 11px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7);
+  touch-action: manipulation;
+}
+.touch-quick-btn.pressed {
+  transform: scale(0.93);
+  border-color: #ffd26a;
+  color: #ffd26a;
+}
+.tq-ico { font-size: 12px; line-height: 1; }
+.tq-lbl { font-size: 10px; letter-spacing: 0.3px; }
+
+/* Left Analog Virtual Joystick */
+.touch-joy-zone {
+  pointer-events: auto;
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left, 14px));
+  bottom: max(16px, env(safe-area-inset-bottom, 16px));
+  width: 164px;
+  height: 164px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+.touch-joy-base {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(28, 21, 32, 0.72) 0%, rgba(12, 9, 15, 0.86) 100%);
+  border: 2px solid rgba(197, 151, 69, 0.58);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.75), inset 0 0 18px rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.touch-joy-base.active {
+  border-color: #ffd26a;
+  box-shadow: 0 0 18px rgba(232, 163, 61, 0.42), inset 0 0 18px rgba(232, 163, 61, 0.14);
+}
+.joy-dir {
+  position: absolute;
+  font-size: 10px;
+  color: rgba(212, 166, 86, 0.45);
+  pointer-events: none;
+}
+.joy-n { top: 7px; left: 50%; transform: translateX(-50%); }
+.joy-s { bottom: 7px; left: 50%; transform: translateX(-50%); }
+.joy-w { left: 9px; top: 50%; transform: translateY(-50%); }
+.joy-e { right: 9px; top: 50%; transform: translateY(-50%); }
+
+.touch-joy-knob {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #f0b952, #9b6722 68%, #4d3010 100%);
+  border: 2px solid #ffe5a3;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85), 0 0 10px rgba(232, 163, 61, 0.35);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Right Thumb Ergonomic Action Cluster */
+.touch-action-cluster {
+  pointer-events: none;
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right, 14px));
+  bottom: max(16px, env(safe-area-inset-bottom, 16px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* Context Interact Floating Button */
+.touch-interact-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 2px solid #ffd26a;
+  background: linear-gradient(180deg, rgba(62, 42, 18, 0.95), rgba(28, 18, 10, 0.95));
+  color: #fff3d1;
+  font-family: 'Georgia', serif;
+  font-size: 13px;
+  font-weight: bold;
+  box-shadow: 0 0 16px rgba(255, 210, 106, 0.55), 0 4px 12px rgba(0, 0, 0, 0.8);
+  animation: touch-pulse-gold 1.1s ease-in-out infinite alternate;
+  touch-action: manipulation;
+}
+.touch-interact-btn.pressed {
+  transform: scale(0.94);
+}
+@keyframes touch-pulse-gold {
+  from { box-shadow: 0 0 10px rgba(255, 210, 106, 0.35), 0 4px 12px rgba(0, 0, 0, 0.8); }
+  to { box-shadow: 0 0 20px rgba(255, 210, 106, 0.8), 0 4px 14px rgba(0, 0, 0, 0.85); }
+}
+
+/* Utility Pills Row (HP Pot / MP Pot / Ash Ignite) */
+.touch-util-row {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.touch-util-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1.5px solid #6b5848;
+  background: rgba(20, 15, 24, 0.9);
+  color: #f4ece1;
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: bold;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+  touch-action: manipulation;
+}
+.touch-util-pill.pressed {
+  transform: scale(0.92);
+}
+.touch-util-pill.depleted {
+  opacity: 0.42;
+}
+.touch-pill-hp { border-color: #c84652; }
+.touch-pill-mp { border-color: #4885cc; }
+.touch-pill-ignite {
+  border-color: #b85d19;
+  background: linear-gradient(180deg, rgba(44, 22, 12, 0.92), rgba(22, 12, 10, 0.92));
+}
+.touch-pill-ignite.ready {
+  border-color: #ffb703;
+  color: #ffe18d;
+  box-shadow: 0 0 14px rgba(255, 159, 28, 0.8);
+  animation: touch-pulse-gold 0.85s ease-in-out infinite alternate;
+}
+.touch-pill-ignite.active {
+  border-color: #ff4500;
+  background: linear-gradient(180deg, rgba(120, 28, 10, 0.95), rgba(58, 12, 8, 0.95));
+  color: #fff;
+  box-shadow: 0 0 18px rgba(255, 69, 0, 0.95);
+}
+.tup-ico { font-size: 13px; line-height: 1; }
+.tup-sub { font-size: 11px; }
+
+/* Ergonomic Arc Pad (Attack Anchor + 3 Satellite Buttons) */
+.touch-arc-pad {
+  pointer-events: none;
+  position: relative;
+  width: 192px;
+  height: 164px;
+}
+.touch-circle-btn {
+  pointer-events: auto;
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid #8a6d43;
+  background: radial-gradient(circle at 35% 30%, rgba(46, 35, 52, 0.95), rgba(18, 13, 22, 0.96));
+  color: #f4ece1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.85), inset 0 0 10px rgba(0, 0, 0, 0.65);
+  touch-action: none;
+  transition: transform 0.06s ease, border-color 0.12s ease;
+}
+.touch-circle-btn.pressed {
+  transform: scale(0.91);
+  border-color: #ffd26a;
+  box-shadow: 0 0 16px rgba(255, 210, 106, 0.55), inset 0 0 12px rgba(232, 163, 61, 0.3);
+}
+.touch-circle-btn.no-mana {
+  opacity: 0.52;
+  border-color: #465775;
+}
+
+/* Anchor Primary Hold-to-Attack Button */
+.touch-btn-attack {
+  right: 2px;
+  bottom: 2px;
+  width: 82px;
+  height: 82px;
+  border-width: 3px;
+  border-color: #e09f3e;
+  background: radial-gradient(circle at 35% 30%, #6e2028, #361017 72%, #1e0a0e 100%);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.9), 0 0 16px rgba(224, 159, 62, 0.28), inset 0 0 12px rgba(255, 190, 100, 0.18);
+}
+.touch-btn-attack .tcb-ico { font-size: 26px; line-height: 1; }
+.touch-btn-attack .tcb-lbl { font-size: 10px; font-weight: bold; color: #ffd26a; letter-spacing: 0.5px; }
+
+/* Satellite Arc Positions */
+.touch-btn-dash {
+  left: 6px;
+  bottom: 6px;
+  width: 56px;
+  height: 56px;
+  border-color: #62b6cb;
+}
+.touch-btn-skill1 {
+  left: 28px;
+  top: 26px;
+  width: 58px;
+  height: 58px;
+  border-color: #c59745;
+}
+.touch-btn-skill2 {
+  right: 12px;
+  top: 2px;
+  width: 58px;
+  height: 58px;
+  border-color: #9d75cb;
+}
+
+.tcb-ico { font-size: 19px; line-height: 1; pointer-events: none; }
+.tcb-lbl {
+  font-size: 9px;
+  font-family: monospace;
+  color: #d8cfc6;
+  letter-spacing: 0.2px;
+  pointer-events: none;
+}
+.tcb-cd {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(10, 7, 13, 0.82);
+  align-items: center;
+  justify-content: center;
+  font-family: monospace;
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffd26a;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+.tcb-cd.visible {
+  display: flex;
+}
+
+/* Declutter overlapping desktop bottom bars when Touch Gamepad is active */
+body.touch-controls-active .hud-bottom-left,
+body.touch-controls-active .hud-bottom-right,
+body.touch-controls-active .action-dock {
+  display: none;
+}
+body.touch-controls-active .hud-bottom-center {
+  bottom: max(14px, env(safe-area-inset-bottom, 14px));
+}
+
+/* Responsive Mobile Landscape & Portrait Tuning */
+@media (max-width: 900px) {
+  .touch-mode-toggle {
+    left: 12px;
+    top: 84px;
+    padding: 4px 9px;
+    font-size: 10px;
+  }
+  .touch-quick-menu {
+    left: 108px;
+    top: 84px;
+    gap: 4px;
+  }
+  .touch-quick-btn {
+    padding: 4px 7px;
+  }
+  .hud-top-left {
+    padding: 5px 9px 5px 6px;
+    gap: 7px;
+  }
+  .portrait-wrap, .portrait-frame {
+    width: 44px;
+    height: 44px;
+  }
+  .vitals-col {
+    min-width: 138px;
+    gap: 3px;
+  }
+  .bar-wrap {
+    width: 108px;
+    height: 12px;
+  }
+  .minimap-ring {
+    width: 96px;
+    height: 96px;
+  }
+  .minimap-canvas {
+    width: 88px;
+    height: 88px;
+  }
+  .stage-box {
+    width: 158px;
+    padding: 5px 8px;
+  }
+  .stage-title, .stage-obj {
+    font-size: 10px;
+  }
+  .combo-badge {
+    top: 175px;
+    font-size: 15px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 680px) {
+  .stage-box {
+    display: none;
+  }
+  .boss-hud-bar {
+    top: 118px;
+    width: min(86vw, 320px);
+    max-width: 86vw;
+  }
+  .touch-mode-toggle {
+    top: 82px;
+    left: 12px;
+  }
+  .touch-quick-menu {
+    top: 82px;
+    left: 104px;
+  }
+  .tq-lbl {
+    display: none;
+  }
+  .hud-bottom-center .currency-strip {
+    font-size: 10px;
+    padding: 2px 8px;
+    gap: 8px;
+  }
+  .touch-joy-zone {
+    width: 148px;
+    height: 148px;
+  }
+  .touch-joy-base {
+    width: 120px;
+    height: 120px;
+  }
+  .touch-arc-pad {
+    width: 178px;
+    height: 154px;
+  }
+  .touch-btn-attack {
+    width: 76px;
+    height: 76px;
+  }
 }

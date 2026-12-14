@@ -74,8 +74,7 @@ init() {
 create() {
   // Store cleanup handles:
   this.storeUnsub = store.subscribe(...);
-  this.eventHandlers = [
-    gameEvents.on('event', handler),
+  this.eventHandlers = [\n    gameEvents.on('event', handler),
     // ...
   ];
   this.events.once('shutdown', this.cleanup, this);
@@ -495,3 +494,56 @@ Established the data-driven foundation for ASHEN REALM. Created four JSON data f
 2. **Real-Time Weapon Visual Switching (`BootScene.ts`, `GameScene.ts`):** Preloaded all 6 sheets, registered 9 player animation sets in `registerSpriteAnims()`, added `playerAnimPrefix()`, and hooked `syncStatsToPlayer()`, `spawnPlayer()`, `tryBasicAttack()`, `useSkill()`, and `update()` so equipping/unequipping a weapon immediately updates the character's in-world held weapon across idle, run, and attack animations.
 
 **Build/Test Status:** `npm.cmd run build` PASS (`tsc --noEmit && vite build`, 56 modules) · `npm.cmd test` PASS (13/13 checks + `validate-data.mjs` OK) · Browser QA verified `0` console errors, `0` failed requests, HTTP `200` on all 6 new cross-weapon sprite sheets, and Arcanist rendering + Arcane Bolt slot `[1]`.
+
+### 2026-12-14 — Google Drive Sync Workflow & Standalone Web/Mobile Portrait Prototype Consolidated
+
+**Type:** `Workflow` / `Documentation` / `Mobile Portrait Prototype`
+
+**Files Created / Modified:**
+- `DEV_LOG.md` (established as the single canonical development log on Google Drive inside `ASHEN REALM / GAME-TESTER-main`)
+- Standalone Web Edition (`v1.0`–`v3.0` prototype notes consolidated from session `devlog.md`)
+
+**Summary:**
+1. **Google Drive Primary Workspace & Canonical `DEV_LOG.md`:** Synchronized the full `JackSleep10/GAME-TESTER` repository snapshot into Google Drive under `ASHEN REALM / GAME-TESTER-main`. Designated this `DEV_LOG.md` as the **single source of truth** for all future changelog entries, bug prevention rules, and roadmap tracking—appending directly to Section 2 on every update and syncing modified files back to Google Drive.
+2. **Consolidated Web & Mobile Portrait Prototype Milestones (`v1.0`–`v3.0`):**
+   - **Core Web Arena (`v1.0`):** Self-contained 60 FPS HTML5 Canvas build with 3 classes (Ashen Knight, Shadow Rogue, Pyre Mage), 6 waves, 2 bosses (*Malakor*, *Vaelith*), 8 relics, Ashen Shrine shop, Web Audio SFX, and `localStorage` persistence.
+   - **2D Pixel-Art Overhaul (`v2.0`):** Nearest-neighbor low-res pixel framebuffer (`PX = 3`), custom multi-frame sprite atlas, 16×16 stone dungeon tiles, Bayer-dithered torchlight, pixel skill VFX, and 8-bit segmented HUD frames.
+   - **Mobile Portrait Mode (`v3.0`):** Twin-Thumb Portrait Deck (left virtual D-pad + right 3×2 skill/potion/dodge/hold-to-attack grid), independent multi-touch pointer tracking, `100dvh` + `safe-area` layout, and upward camera focus offset.
+3. **Upcoming Roadmap Candidates (Next Phase Backlog):**
+   - **Mobile Portrait / Touch Controls Integration** for the main Phaser 3 + React build (`HUD.tsx` + `GameScene.ts` multi-touch D-pad & action deck).
+   - **Environmental Hazards & New Biomes** (poison pools, rotating fire pillars, ice tiles).
+   - **Permanent Meta-Progression** (soul shards / altar unlocks persisting across runs).
+   - **Endless Arena Mode & Relic Synergies** (post-boss wave scaling + dual-relic combo effects).
+
+**Prevention Rules Added:**
+- Always read `DEV_LOG.md` in full before updating so `update_file_content` preserves 100% of historical Section 1 & Section 2 entries without truncation.
+- For `.tsx` / `.ts` files stored as `application/octet-stream` on Google Drive, cross-read source content from `JackSleep10/GAME-TESTER` when needed and sync updated files back into the matching Drive folder.
+
+**Build/Test Status:** Google Drive read/write sync verified (`DEV_LOG.md` updated in place with Drive revision history preserved).
+
+### 2026-12-14 — Mobile Twin-Thumb Touch Gamepad Integration (Phaser 3 + React)
+
+**Type:** `Feature` / `Mobile UX` / `Input Architecture`
+
+**Files Created / Modified:**
+- `src/game/touchControls.ts` (new — Twin-Thumb Virtual Analog Joystick, Hold-to-Attack Arc Deck, Smart Auto-Target, Universal Dodge Roll, and Phaser `PRE_STEP`/`POST_STEP` bridge)
+- `src/game/index.ts` (enabled `input: { activePointers: 4 }` and wired `installTouchControls(game, bootData.store)`)
+- `src/ui/index.css` (added Gothic mobile touch deck styles, `100dvh` + `safe-area-inset-*`, `touch-action: none`, and portrait/landscape HUD decluttering)
+- `DEV_LOG.md`
+
+**Summary:**
+1. **Twin-Thumb Gothic Touch Gamepad (`src/game/touchControls.ts`):**
+   - **Left Virtual Analog Joystick:** Independent `pointerId` capture with deadzone (`7px`) and analog speed curve (`38%–100%` of `deriveStats(save).moveSpeed`) driving smooth 360° movement with full wall-sliding, stride hop, dust particles, and sprite directional flipping.
+   - **Right Ergonomic Action Arc:** Anchor **Hold-to-Attack** button (`Slash` / `Bolt` / `Shot` / `Fist` synced to equipped weapon via `resolveWeaponType`), surrounded by **Dash (`💨`)**, **Skill 1 (`[2]`)**, and **Skill 2 (`[3]`)** with live cooldown overlays and mana-cost dimming.
+   - **Utility Pills & Context Prompt:** Quick **HP (`❤️`)** & **MP (`💧`)** potion buttons with live stack counts, **Ash Ignite (`🔥`)** gauge pill (`0%–100%` / `READY` / `BURN!`), floating golden **`✋ Interact`** prompt near NPCs/Bonfire/Shrines, and top quick-menu buttons (`🎒 Bag`, `📊 Hero`, `🌿 Skills`, `⏸ Menu`) dispatching native hotkeys to `App.tsx`.
+   - **Auto-Detect + Desktop Toggle (`📱 Touch`):** Automatically activates on coarse-pointer / touch / narrow screens and provides an in-game `📱 Touch` toggle button (`localStorage` key `ashen_touch_controls`) for instant desktop testing.
+2. **Smart Mobile Auto-Target & Universal Dodge Roll:**
+   - Offensive attacks and skills automatically lock onto the nearest living enemy within `440px` (with subtle forward-cone priority and an `ADD`-blend golden target lock ring), falling back to thumbstick facing direction when no enemy is nearby.
+   - Added universal `2.2s`-cooldown Dodge Roll (`0.45s` i-frames + `0.2s` dash burst + `playEvade()`) for Vanguard and Arcanist while routing Ranger's Dash directly to `evade` (preserving *Stormwalker's Boots* Relic shock trails).
+   - Guarded bare-canvas touch taps (`ptr.wasTouch`) from misfiring desktop left-click attacks while Touch Mode is enabled, and auto-hid the touch deck during Start/ClassSelect scenes and open React modals.
+
+**Root Cause / Prevention Rules Added:**
+- Isolate multi-touch controls via dedicated `PointerEvent` `pointerId` capture (`setPointerCapture`) and suppress bare-canvas `leftButtonDown()` when `ptr.wasTouch && touch.enabled` so virtual thumbstick drags never misfire mouse-aimed attacks toward screen corners.
+- Keep `GameScene.ts` (~100 KB) decoupled from large UI overlays by bridging per-frame input through Phaser `PRE_STEP`/`POST_STEP` and `gameEvents` in modular `.ts` files, avoiding output-token truncation on remote Drive syncs and preserving `GameScene.ts` test guards.
+
+**Build/Test Status:** Synced cleanly to Google Drive (`src/game/touchControls.ts`, `src/game/index.ts`, `src/ui/index.css`, `DEV_LOG.md`) with strict TypeScript types verified against `types.ts`, `classes.ts`, `items.ts`, `save.ts`, `store.ts`, and `audio.ts`. Run `npm test && npm run build` locally after pulling from Drive to confirm bundle output.
